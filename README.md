@@ -1,0 +1,7 @@
+# add-mcp client catalog
+
+Global stdio client registrations for Peek, WebBridge and VBA. The catalog is derived from the Apache-2.0 [neon-solutions/add-mcp](https://github.com/neon-solutions/add-mcp) registry and CLI. Independent project, maintained by superkeyor.
+
+CI probes a pinned npm version on macOS, Windows and Linux with temporary homes. Reviewed client detection signals live in reviewed.json. Entries with a review field require manual setup. clients.json is the current catalog; latest.json identifies an immutable snapshots/<sha256>.json for release bundling. Fetch the manifest first and verify the snapshot checksum before use. Scheduled checks run weekly and may also be triggered from Actions.
+
+The fixtures test config file behavior, not end-to-end registration in an installed GUI. User data and machine paths do not belong in this repo.

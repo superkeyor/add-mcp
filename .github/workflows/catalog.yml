@@ -1,0 +1,80 @@
+name: Verify client catalog
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'reviewed.json', '.github/workflows/catalog.yml']
+permissions:
+  contents: read
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.pin.outputs.version }}
+    steps:
+      - id: pin
+        run: echo "version=$(npm view add-mcp version)" >> "$GITHUB_OUTPUT"
+  probe:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-save "add-mcp@${{ needs.resolve.outputs.version }}"
+      - run: node scripts/probe.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.os }}
+          path: probe-*.json
+  publish:
+    needs: probe
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: probe-*
+          merge-multiple: true
+      - run: node scripts/publish.mjs
+      - name: Save verified snapshot
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add clients.json latest.json snapshots/
+          git diff --cached --quiet || { git commit -m 'Publish verified client catalog'; git push; }
+      - name: Reconcile catalog review issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create catalog-review --color F9D0C4 --force
+          jq -r '.platforms | to_entries[] | .key as $os | .value | to_entries[] | select(.value.review) | "- \($os) / \(.key): \(.value.review)"' clients.json > findings
+          issue=$(gh issue list --state open --label catalog-review --json number --jq '.[0].number // empty')
+          if [[ ! -s findings ]]; then
+            [[ -z "$issue" ]] || gh issue close "$issue"
+            exit 0
+          fi
+          fingerprint=$(sha256sum findings | cut -d' ' -f1)
+          if [[ -n "$issue" ]] && gh issue view "$issue" --json body --jq .body | grep -Fq "$fingerprint"; then exit 0; fi
+          { echo "Upstream add-mcp $(jq -r .upstream latest.json). Review detection, destination or writer before enabling automatic setup."; cat findings; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo "<!-- $fingerprint -->"; } > issue.md
+          if [[ -z "$issue" ]]; then
+            gh issue create --assignee superkeyor --label catalog-review --title 'Review MCP client mappings' --body-file issue.md
+          else
+            gh issue edit "$issue" --body-file issue.md
+            gh issue comment "$issue" --body 'The set of client mappings requiring review changed.'
+          fi
