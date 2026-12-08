@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -44,21 +45,57 @@ func equal(a, b any) bool {
 	return bytes.Equal(x, y)
 }
 
-// Users can set environment variables and client-specific options independently.
-func configured(old any, desired map[string]any) bool {
-	current, ok := old.(map[string]any)
-	if !ok {
+// Look up launchers without running them, and keep user-selected options.
+func sameCommand(a, b any) bool {
+	if equal(a, b) {
+		return true
+	}
+	old, ok := a.(string)
+	next, wanted := b.(string)
+	if !ok || !wanted {
 		return false
 	}
+	first, err := exec.LookPath(old)
+	second, otherErr := exec.LookPath(next)
+	if err != nil || otherErr != nil {
+		return false
+	}
+	left, err := os.Stat(first)
+	right, otherErr := os.Stat(second)
+	return err == nil && otherErr == nil && os.SameFile(left, right)
+}
+
+func registrationState(old any, desired map[string]any) string {
+	current, ok := old.(map[string]any)
+	if !ok {
+		return "different launch settings"
+	}
+	if args, ok := desired["command"].([]string); ok {
+		// OpenCode stores the executable and arguments in one array.
+		actual, ok := current["command"].([]any)
+		if !ok || len(actual) == 0 || !sameCommand(actual[0], args[0]) {
+			return "different launch command"
+		}
+		if !equal(actual[1:], args[1:]) {
+			return "different launch arguments"
+		}
+	} else {
+		if !sameCommand(current["command"], desired["command"]) {
+			return "different launch command"
+		}
+		if !equal(current["args"], desired["args"]) {
+			return "different launch arguments"
+		}
+	}
 	for key, value := range desired {
-		if (key == "environment" || key == "tools") && current[key] != nil {
+		if key == "command" || key == "args" || ((key == "environment" || key == "tools") && current[key] != nil) {
 			continue
 		}
 		if !equal(current[key], value) {
-			return false
+			return "different launch settings"
 		}
 	}
-	return true
+	return "configured"
 }
 
 type edit struct {
@@ -100,11 +137,8 @@ func jsonEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 	entry := s.entry(c, native)
 	value := any(entry)
 	if old, ok := group[s.Name]; ok {
-		if configured(old, entry) {
-			return edit{status: "configured"}, nil
-		}
-		if !replace {
-			return edit{status: "conflict"}, nil
+		if state := registrationState(old, entry); state == "configured" || !replace {
+			return edit{status: state}, nil
 		}
 		if current, ok := old.(map[string]any); ok && c.Shape == "copilot" {
 			for key, existing := range current {
@@ -137,11 +171,8 @@ func tomlEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 	}
 	entry := s.entry(c, false)
 	if old, ok := group[s.Name]; ok {
-		if configured(old, entry) {
-			return edit{status: "configured"}, nil
-		}
-		if !replace {
-			return edit{status: "conflict"}, nil
+		if state := registrationState(old, entry); state == "configured" || !replace {
+			return edit{status: state}, nil
 		}
 		return replaceTOML(raw, c.Key, s, root)
 	}
@@ -270,11 +301,8 @@ func yamlEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 		if err = old.Decode(&cur); err != nil {
 			return edit{}, err
 		}
-		if configured(cur, entry) {
-			return edit{status: "configured"}, nil
-		}
-		if !replace {
-			return edit{status: "conflict"}, nil
+		if state := registrationState(cur, entry); state == "configured" || !replace {
+			return edit{status: state}, nil
 		}
 		next.HeadComment = old.HeadComment
 		next.LineComment = old.LineComment
@@ -339,12 +367,29 @@ func install(path string, c client, s server, replace bool) (string, error) {
 		return "", err
 	}
 	change, err := plan(raw, c, s, replace)
-	if err != nil || change.output == nil {
-		return change.status, err
+	if err != nil {
+		if replace {
+			return "", err
+		}
+		return "", errors.New("couldn’t read configuration. Use --print for manual setup")
+	}
+	if change.output == nil {
+		return change.status, nil
 	}
 	current, _, err := readConfig(path)
 	if err != nil || !bytes.Equal(raw, current) {
 		return "", errors.New("config changed during setup; retry")
 	}
-	return "added", atomicFile(path, change.output, mode)
+	if err := atomicFile(path, change.output, mode); err != nil {
+		return "", err
+	}
+	saved, _, err := readConfig(path)
+	if err != nil {
+		return "", fmt.Errorf("could not verify the saved config: %w", err)
+	}
+	check, err := plan(saved, c, s, false)
+	if err != nil || check.status != "configured" {
+		return "", errors.New("could not verify the saved entry")
+	}
+	return "added", nil
 }

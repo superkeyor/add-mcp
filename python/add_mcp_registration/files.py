@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import tempfile
 
@@ -94,6 +95,40 @@ def server_keys(doc, client, server):
     return [key], group
 
 
+def same_command(old, new):
+    if old == new:
+        return True
+    if not isinstance(old, str) or not isinstance(new, str):
+        return False
+    try:
+        first, second = shutil.which(old), shutil.which(new)
+        return bool(first and second and os.path.samefile(first, second))
+    except OSError:
+        return False
+
+
+def registration_state(old, desired):
+    if not isinstance(old, dict):
+        return "different launch settings"
+    actual, expected = old.get("command"), desired["command"]
+    if isinstance(expected, list):
+        if not isinstance(actual, list) or not actual or not same_command(actual[0], expected[0]):
+            return "different launch command"
+        if actual[1:] != expected[1:]:
+            return "different launch arguments"
+    else:
+        if not same_command(actual, expected):
+            return "different launch command"
+        if old.get("args") != desired["args"]:
+            return "different launch arguments"
+    for key, value in desired.items():
+        if key in {"command", "args"} or (key in {"environment", "tools"} and key in old):
+            continue
+        if old.get(key) != value:
+            return "different launch settings"
+    return "configured"
+
+
 def change(raw, client, server, launch, replace=False):
     try:
         format_ = client["format"]
@@ -115,11 +150,9 @@ def change(raw, client, server, launch, replace=False):
         desired = entry(launch, client["shape"], len(keys) == 2)
         old = group.get(server)
         if server in group:
-            if isinstance(old, dict) and all(old.get(k) == v for k, v in desired.items()
-                                            if k not in {"environment", "tools"} or k not in old):
-                return "configured", None
-            if not replace:
-                return "conflict", None
+            state = registration_state(old, desired)
+            if state == "configured" or not replace:
+                return state, None
 
         # Merge launch fields so unrelated settings on this server entry survive too.
         if isinstance(old, dict):
@@ -141,7 +174,7 @@ def change(raw, client, server, launch, replace=False):
         return "added", output.getvalue()
     except Exception as exc:
         # Parser diagnostics can include existing configuration values.
-        raise RegistrationError(f"Cannot safely edit {client['format']} configuration. Use --print for manual setup.") from exc
+        raise RegistrationError(f"Couldn’t read or edit {client['format']} configuration. Use --print for manual setup.") from exc
 
 
 def read(path):
@@ -177,7 +210,7 @@ def install(path, client, server, launch, confirm):
     bom = b"\xef\xbb\xbf" if original.startswith(b"\xef\xbb\xbf") else b""
     text = original.decode("utf-8-sig")
     status, output = change(text, client, server, launch)
-    if status == "conflict" and confirm():
+    if status.startswith("different ") and confirm(status):
         status, output = change(text, client, server, launch, replace=True)
     if output is not None:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -188,6 +221,9 @@ def install(path, client, server, launch, confirm):
                 raise RegistrationError("config changed during setup. Retry.")
             mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o600
             atomic_write(path, bom + output.encode(), mode)
+            saved, _ = change(read(path).decode("utf-8-sig"), client, server, launch)
+            if saved != "configured":
+                raise RegistrationError("couldn’t verify the saved entry")
         finally:
             os.close(fd)
             lock.unlink()

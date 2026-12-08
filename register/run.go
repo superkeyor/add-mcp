@@ -40,6 +40,20 @@ type target struct {
 	path, detected string
 }
 
+func statusText(state string) string {
+	switch state {
+	case "configured":
+		return "Already configured"
+	case "added":
+		return "added and verified"
+	default:
+		if strings.HasPrefix(state, "different ") {
+			return "Already registered — " + state
+		}
+		return state
+	}
+}
+
 func detect(home, path string, c client, extensions []os.DirEntry) string {
 	var signals []string
 	if exists(path) {
@@ -186,14 +200,14 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 			status := "available"
 			if b, _, e := readConfig(t.path); e == nil {
 				if ed, e := plan(b, t.c, s, false); e != nil {
-					status = "needs manual review"
+					status = "Couldn’t read configuration"
 				} else if ed.status != "ready" {
 					status = ed.status
 				}
 			} else {
-				status = "unreadable"
+				status = "Couldn’t read configuration"
 			}
-			fmt.Fprintf(out, "  %d. %s [%s] — %s — %s\n", i+1, id, t.detected, status, t.path)
+			fmt.Fprintf(out, "  %d. %s [%s] — %s — %s\n", i+1, id, t.detected, statusText(status), t.path)
 		}
 		if list {
 			fmt.Fprintln(out, "Other clients")
@@ -265,8 +279,8 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		}
 		seen[key] = true
 		state, e := install(t.path, t.c, s, false)
-		if e == nil && state == "conflict" && guided {
-			fmt.Fprintf(out, "%s already has a different %s entry. Replace it? [y/N] ", id, name)
+		if e == nil && strings.HasPrefix(state, "different ") && guided {
+			fmt.Fprintf(out, "%s: %s. Update the %s entry? [y/N] ", id, statusText(state), name)
 			line, _ := reader.ReadString('\n')
 			if strings.EqualFold(strings.TrimSpace(line), "y") {
 				state, e = install(t.path, t.c, s, true)
@@ -276,9 +290,9 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 			errs = append(errs, fmt.Errorf("%s: %w", id, e))
 			continue
 		}
-		fmt.Fprintf(out, "%s: %s (%s)\n", id, state, t.path)
-		if state == "conflict" && !guided {
-			errs = append(errs, fmt.Errorf("%s: existing entry differs", id))
+		fmt.Fprintf(out, "%s: %s (%s)\n", id, statusText(state), t.path)
+		if strings.HasPrefix(state, "different ") && !guided {
+			errs = append(errs, fmt.Errorf("%s: existing entry kept", id))
 		}
 	}
 	return errors.Join(errs...)

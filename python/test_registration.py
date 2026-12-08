@@ -2,11 +2,12 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
 from add_mcp_registration.cli import add
-from add_mcp_registration.files import change, install, parse_jsonc
+from add_mcp_registration.files import change, install, parse_jsonc, registration_state
 
 BUNDLE = Path(__file__).resolve().parents[1] / "clients.json"
 
@@ -24,13 +25,24 @@ class RegistrationTest(unittest.TestCase):
                 path.write_text(fixture, encoding="utf-8")
                 client = {"format": format_, "key": "mcp_servers", "shape": "standard"}
                 for expected in ("added", "configured"):
-                    self.assertEqual(install(path, client, "example", ["new", "mcp"], lambda: False), expected)
+                    self.assertEqual(install(path, client, "example", ["new", "mcp"], lambda _: False), expected)
                 old = path.read_bytes()
                 self.assertIn(b"keep", old)
                 self.assertIn(b"other", old)
-                self.assertEqual(install(path, client, "example", ["newer", "mcp"], lambda: False), "conflict")
+                self.assertEqual(install(path, client, "example", ["newer", "mcp"], lambda _: False), "different launch command")
                 self.assertEqual(path.read_bytes(), old)
-                self.assertEqual(install(path, client, "example", ["newer", "mcp"], lambda: True), "added")
+                self.assertEqual(install(path, client, "example", ["newer", "mcp"], lambda _: True), "added")
+
+    def test_registration_state_explains_difference(self):
+        executable = Path(sys.executable)
+        desired = {"command": str(executable), "args": ["mcp"]}
+        current = {"command": executable.name, "args": ["mcp"]}
+        with patch.dict(os.environ, {"PATH": str(executable.parent)}):
+            self.assertEqual(registration_state(current, desired), "configured")
+            current["args"] = ["other"]
+            self.assertEqual(registration_state(current, desired), "different launch arguments")
+            current["command"] = "different-binary"
+            self.assertEqual(registration_state(current, desired), "different launch command")
 
     def test_native_opencode(self):
         client = {"format": "json", "key": "mcp", "shape": "opencode", "resolver": "opencode"}

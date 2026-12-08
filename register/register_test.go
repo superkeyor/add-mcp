@@ -58,7 +58,7 @@ func TestPreserve(t *testing.T) {
 			}
 			s.Command = "new"
 			got, e := install(path, c, s, false)
-			if e != nil || got != "conflict" {
+			if e != nil || got != "different launch command" {
 				t.Fatal(got, e)
 			}
 			after, _ := os.ReadFile(path)
@@ -117,5 +117,26 @@ func TestOneWritePerDestination(t *testing.T) {
 	var out bytes.Buffer
 	if e := Run(context.Background(), "peek", "example", []string{"mcp"}, []string{"--offline", "cursor", "another-cursor"}, b, strings.NewReader(""), &out, &out); e != nil || strings.Count(out.String(), ": added") != 1 {
 		t.Fatal(e, out.String())
+	}
+}
+
+func TestRegistrationStateExplainsDifference(t *testing.T) {
+	binary, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", filepath.Dir(binary))
+	desired := map[string]any{"command": binary, "args": []string{"mcp"}}
+	current := map[string]any{"command": filepath.Base(binary), "args": []any{"mcp"}}
+	if got := registrationState(current, desired); got != "configured" {
+		t.Fatal(got)
+	}
+	current["args"] = []any{"other"}
+	if got := registrationState(current, desired); got != "different launch arguments" {
+		t.Fatal(got)
+	}
+	current["command"] = "different-binary"
+	if got := registrationState(current, desired); got != "different launch command" {
+		t.Fatal(got)
 	}
 }

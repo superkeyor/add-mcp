@@ -159,6 +159,12 @@ def manual(server, launch, client=None, path=None):
     print(change(raw, client, server, launch)[1].rstrip())
 
 
+def status_text(state):
+    if state.startswith("different "):
+        return f"Already registered — {state}"
+    return {"configured": "Already configured", "added": "added and verified"}.get(state, state)
+
+
 def prompt(text):
     try:
         return input(text).strip()
@@ -210,8 +216,8 @@ def add(server, launch, args, bundle):
             try:
                 state, _ = change(read(paths[name]).decode("utf-8-sig"), entries[name], server, launch)
             except (OSError, RegistrationError, ValueError):
-                state = "manual setup"
-            print(f"  {index}. {name} [{signals}] — {state if state != 'added' else 'available'} — {paths[name]}")
+                state = "Couldn’t read configuration"
+            print(f"  {index}. {name} [{signals}] — {status_text(state) if state != 'added' else 'available'} — {paths[name]}")
         if options.list:
             print("Other clients")
             for name in sorted(entries.keys() - found.keys()):
@@ -253,11 +259,11 @@ def add(server, launch, args, bundle):
             if target in seen:
                 continue
             seen.add(target)
-            def confirm():
-                return guided and prompt(f"{name} already has a different {server} entry. Update it? [y/N] ").lower() == "y"
+            def confirm(state):
+                return guided and prompt(f"{name}: {status_text(state)}. Update the {server} entry? [y/N] ").lower() == "y"
             state = install(path, entries[name], server, launch, confirm)
-            print(f"{name}: {state} ({path})")
-            failed |= state == "conflict" and not guided
+            print(f"{name}: {status_text(state)} ({path})")
+            failed |= state.startswith("different ") and not guided
         except (OSError, ValueError, RegistrationError) as exc:
             print(f"{name}: {exc}", file=sys.stderr)
             failed = True
