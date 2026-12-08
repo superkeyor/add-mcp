@@ -9,3 +9,12 @@ The fixtures test config file behavior, not end-to-end registration in an instal
 The Go register package implements the shared guided installer. Go consumers compile it directly. Python consumers can bundle the cmd/register adapter, which takes the catalog, server name, executable and launch arguments before a literal --. A release runs scripts/refresh-catalog.py once to write clients.json and clients.lock.json into its package. Runtime discovery downloads only declarative data. The reviewed local writers handle JSON/JSONC, TOML and YAML.
 
 Passing updates publish automatically. Unsupported mappings remain manual. A failed catalog workflow opens one unassigned `catalog-error` issue; an existing open issue suppresses duplicates.
+
+## Reuse the writers
+
+Go projects import `github.com/superkeyor/add-mcp/register`. Python projects can
+package `python/` or vendor `python/add_mcp_registration/` from a pinned commit.
+The Python entry point is `add_mcp_registration.cli.add(server, launch, args, bundle)`.
+Pass the server name, a list containing its executable and arguments, the
+options after `mcp add`, and the path to the bundled `clients.json` snapshot.
+Both writers use the same published catalog and can register clients offline.

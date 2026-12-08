@@ -1,0 +1,51 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from add_mcp_registration.cli import add
+from add_mcp_registration.files import change, install, parse_jsonc
+
+BUNDLE = Path(__file__).resolve().parents[1] / "clients.json"
+
+
+class RegistrationTest(unittest.TestCase):
+    def test_comments_and_idempotency(self):
+        samples = (
+            ("json", '{\n // keep\n "mcp_servers": {"other": {},},\n}\n'),
+            ("toml", '# keep\n[mcp_servers.other]\ncommand = "other"\n'),
+            ("yaml-1.1", '# keep\nmcp_servers:\n  other: {}\n'),
+        )
+        for format_, fixture in samples:
+            with self.subTest(format=format_), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "config"
+                path.write_text(fixture, encoding="utf-8")
+                client = {"format": format_, "key": "mcp_servers", "shape": "standard"}
+                for expected in ("added", "configured"):
+                    self.assertEqual(install(path, client, "example", ["new", "mcp"], lambda: False), expected)
+                old = path.read_bytes()
+                self.assertIn(b"keep", old)
+                self.assertIn(b"other", old)
+                self.assertEqual(install(path, client, "example", ["newer", "mcp"], lambda: False), "conflict")
+                self.assertEqual(path.read_bytes(), old)
+                self.assertEqual(install(path, client, "example", ["newer", "mcp"], lambda: True), "added")
+
+    def test_native_opencode(self):
+        client = {"format": "json", "key": "mcp", "shape": "opencode", "resolver": "opencode"}
+        _, output = change('{"mcp":{"servers":{"other":{},},},}', client, "demo", ["demo", "mcp"])
+        doc, _ = parse_jsonc(output)
+        self.assertEqual(doc["mcp"]["servers"]["demo"]["command"], ["demo", "mcp"])
+        self.assertNotIn("enabled", doc["mcp"]["servers"]["demo"])
+
+    def test_offline_bundle(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {"HOME": folder, "USERPROFILE": folder}):
+            with patch("add_mcp_registration.cli.download", side_effect=AssertionError("unexpected network")):
+                self.assertEqual(add("demo", ["demo", "mcp"], ["cursor", "--offline"], BUNDLE), 0)
+            file = Path(folder) / ".cursor" / "mcp.json"
+            self.assertEqual(json.loads(file.read_text())["mcpServers"]["demo"]["args"], ["mcp"])
+
+
+if __name__ == "__main__":
+    unittest.main()
