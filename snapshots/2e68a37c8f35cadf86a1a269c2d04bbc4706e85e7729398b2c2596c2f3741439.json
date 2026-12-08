@@ -1,0 +1,594 @@
+{
+  "schema": 1,
+  "upstream": "2.6.1",
+  "platforms": {
+    "darwin": {
+      "antigravity": {
+        "label": "Antigravity",
+        "bins": [
+          "antigravity"
+        ],
+        "macApps": [
+          "Antigravity"
+        ],
+        "path": ".gemini/config/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "cline": {
+        "label": "Cline VSCode Extension",
+        "review": "Detection signals need review"
+      },
+      "cline-cli": {
+        "label": "Cline CLI",
+        "review": "Detection signals need review"
+      },
+      "claude-code": {
+        "label": "Claude Code",
+        "bins": [
+          "claude"
+        ],
+        "dirs": [
+          ".claude"
+        ],
+        "extensions": [
+          "anthropic.claude-code"
+        ],
+        "path": ".claude.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "claude-desktop": {
+        "label": "Claude Desktop",
+        "macApps": [
+          "Claude"
+        ],
+        "path": "Library/Application Support/Claude/claude_desktop_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "codex": {
+        "label": "Codex",
+        "bins": [
+          "codex"
+        ],
+        "extensions": [
+          "openai.chatgpt"
+        ],
+        "override": "CODEX_HOME",
+        "path": ".codex/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "cursor": {
+        "label": "Cursor",
+        "bins": [
+          "cursor"
+        ],
+        "macApps": [
+          "Cursor"
+        ],
+        "path": ".cursor/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "factory-droid": {
+        "label": "Factory Droid",
+        "review": "Detection signals need review"
+      },
+      "fx": {
+        "label": "fx",
+        "review": "Detection signals need review"
+      },
+      "gemini-cli": {
+        "label": "Gemini CLI",
+        "bins": [
+          "gemini"
+        ],
+        "path": ".gemini/settings.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "goose": {
+        "label": "Goose",
+        "review": "Detection signals need review"
+      },
+      "github-copilot-cli": {
+        "label": "GitHub Copilot CLI",
+        "review": "Detection signals need review"
+      },
+      "grok-build": {
+        "label": "Grok Build",
+        "bins": [
+          "grok"
+        ],
+        "override": "GROK_HOME",
+        "path": ".grok/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "hermes": {
+        "label": "Hermes Agent",
+        "bins": [
+          "hermes"
+        ],
+        "override": "HERMES_HOME",
+        "resolver": "hermes",
+        "path": ".hermes/config.yaml",
+        "key": "mcp_servers",
+        "format": "yaml-1.1",
+        "shape": "standard"
+      },
+      "junie": {
+        "label": "Junie",
+        "review": "Detection signals need review"
+      },
+      "kilo-code": {
+        "label": "Kilo Code",
+        "review": "Detection signals need review"
+      },
+      "kimi-code": {
+        "label": "Kimi Code",
+        "bins": [
+          "kimi"
+        ],
+        "override": "KIMI_CODE_HOME",
+        "path": ".kimi-code/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "kimi"
+      },
+      "kiro-cli": {
+        "label": "Kiro CLI",
+        "review": "Detection signals need review"
+      },
+      "mastracode": {
+        "label": "Mastra Code",
+        "review": "Detection signals need review"
+      },
+      "mcporter": {
+        "label": "MCPorter",
+        "review": "Detection signals need review"
+      },
+      "opencode": {
+        "label": "OpenCode",
+        "bins": [
+          "opencode"
+        ],
+        "resolver": "opencode",
+        "path": ".config/opencode/opencode.jsonc",
+        "key": "mcp",
+        "format": "json",
+        "shape": "opencode"
+      },
+      "pi": {
+        "label": "Pi",
+        "review": "Detection signals need review"
+      },
+      "vscode": {
+        "label": "VS Code",
+        "bins": [
+          "code"
+        ],
+        "macApps": [
+          "Visual Studio Code"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "path": "Library/Application Support/Code/User/mcp.json",
+        "key": "servers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "windsurf": {
+        "label": "Windsurf",
+        "review": "Detection signals need review"
+      },
+      "zed": {
+        "label": "Zed",
+        "review": "Detection signals need review"
+      }
+    },
+    "windows": {
+      "antigravity": {
+        "label": "Antigravity",
+        "bins": [
+          "antigravity"
+        ],
+        "macApps": [
+          "Antigravity"
+        ],
+        "path": ".gemini/config/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "cline": {
+        "label": "Cline VSCode Extension",
+        "review": "Detection signals need review"
+      },
+      "cline-cli": {
+        "label": "Cline CLI",
+        "review": "Detection signals need review"
+      },
+      "claude-code": {
+        "label": "Claude Code",
+        "bins": [
+          "claude"
+        ],
+        "dirs": [
+          ".claude"
+        ],
+        "extensions": [
+          "anthropic.claude-code"
+        ],
+        "path": ".claude.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "claude-desktop": {
+        "label": "Claude Desktop",
+        "macApps": [
+          "Claude"
+        ],
+        "path": "AppData/Roaming/Claude/claude_desktop_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "codex": {
+        "label": "Codex",
+        "bins": [
+          "codex"
+        ],
+        "extensions": [
+          "openai.chatgpt"
+        ],
+        "override": "CODEX_HOME",
+        "path": ".codex/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "cursor": {
+        "label": "Cursor",
+        "bins": [
+          "cursor"
+        ],
+        "macApps": [
+          "Cursor"
+        ],
+        "path": ".cursor/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "factory-droid": {
+        "label": "Factory Droid",
+        "review": "Detection signals need review"
+      },
+      "fx": {
+        "label": "fx",
+        "review": "Detection signals need review"
+      },
+      "gemini-cli": {
+        "label": "Gemini CLI",
+        "bins": [
+          "gemini"
+        ],
+        "path": ".gemini/settings.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "goose": {
+        "label": "Goose",
+        "review": "Detection signals need review"
+      },
+      "github-copilot-cli": {
+        "label": "GitHub Copilot CLI",
+        "review": "Detection signals need review"
+      },
+      "grok-build": {
+        "label": "Grok Build",
+        "bins": [
+          "grok"
+        ],
+        "override": "GROK_HOME",
+        "path": ".grok/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "hermes": {
+        "label": "Hermes Agent",
+        "bins": [
+          "hermes"
+        ],
+        "override": "HERMES_HOME",
+        "resolver": "hermes",
+        "path": "AppData/Local/hermes/config.yaml",
+        "key": "mcp_servers",
+        "format": "yaml-1.1",
+        "shape": "standard"
+      },
+      "junie": {
+        "label": "Junie",
+        "review": "Detection signals need review"
+      },
+      "kilo-code": {
+        "label": "Kilo Code",
+        "review": "Detection signals need review"
+      },
+      "kimi-code": {
+        "label": "Kimi Code",
+        "bins": [
+          "kimi"
+        ],
+        "override": "KIMI_CODE_HOME",
+        "path": ".kimi-code/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "kimi"
+      },
+      "kiro-cli": {
+        "label": "Kiro CLI",
+        "review": "Detection signals need review"
+      },
+      "mastracode": {
+        "label": "Mastra Code",
+        "review": "Detection signals need review"
+      },
+      "mcporter": {
+        "label": "MCPorter",
+        "review": "Detection signals need review"
+      },
+      "opencode": {
+        "label": "OpenCode",
+        "bins": [
+          "opencode"
+        ],
+        "resolver": "opencode",
+        "path": ".config/opencode/opencode.jsonc",
+        "key": "mcp",
+        "format": "json",
+        "shape": "opencode"
+      },
+      "pi": {
+        "label": "Pi",
+        "review": "Detection signals need review"
+      },
+      "vscode": {
+        "label": "VS Code",
+        "bins": [
+          "code"
+        ],
+        "macApps": [
+          "Visual Studio Code"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "path": "AppData/Roaming/Code/User/mcp.json",
+        "key": "servers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "windsurf": {
+        "label": "Windsurf",
+        "review": "Detection signals need review"
+      },
+      "zed": {
+        "label": "Zed",
+        "review": "Detection signals need review"
+      }
+    },
+    "linux": {
+      "antigravity": {
+        "label": "Antigravity",
+        "bins": [
+          "antigravity"
+        ],
+        "macApps": [
+          "Antigravity"
+        ],
+        "path": ".gemini/config/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "cline": {
+        "label": "Cline VSCode Extension",
+        "review": "Detection signals need review"
+      },
+      "cline-cli": {
+        "label": "Cline CLI",
+        "review": "Detection signals need review"
+      },
+      "claude-code": {
+        "label": "Claude Code",
+        "bins": [
+          "claude"
+        ],
+        "dirs": [
+          ".claude"
+        ],
+        "extensions": [
+          "anthropic.claude-code"
+        ],
+        "path": ".claude.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "claude-desktop": {
+        "label": "Claude Desktop",
+        "macApps": [
+          "Claude"
+        ],
+        "path": ".config/Claude/claude_desktop_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "codex": {
+        "label": "Codex",
+        "bins": [
+          "codex"
+        ],
+        "extensions": [
+          "openai.chatgpt"
+        ],
+        "override": "CODEX_HOME",
+        "path": ".codex/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "cursor": {
+        "label": "Cursor",
+        "bins": [
+          "cursor"
+        ],
+        "macApps": [
+          "Cursor"
+        ],
+        "path": ".cursor/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "factory-droid": {
+        "label": "Factory Droid",
+        "review": "Detection signals need review"
+      },
+      "fx": {
+        "label": "fx",
+        "review": "Detection signals need review"
+      },
+      "gemini-cli": {
+        "label": "Gemini CLI",
+        "bins": [
+          "gemini"
+        ],
+        "path": ".gemini/settings.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "goose": {
+        "label": "Goose",
+        "review": "Detection signals need review"
+      },
+      "github-copilot-cli": {
+        "label": "GitHub Copilot CLI",
+        "review": "Detection signals need review"
+      },
+      "grok-build": {
+        "label": "Grok Build",
+        "bins": [
+          "grok"
+        ],
+        "override": "GROK_HOME",
+        "path": ".grok/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "hermes": {
+        "label": "Hermes Agent",
+        "bins": [
+          "hermes"
+        ],
+        "override": "HERMES_HOME",
+        "resolver": "hermes",
+        "path": ".hermes/config.yaml",
+        "key": "mcp_servers",
+        "format": "yaml-1.1",
+        "shape": "standard"
+      },
+      "junie": {
+        "label": "Junie",
+        "review": "Detection signals need review"
+      },
+      "kilo-code": {
+        "label": "Kilo Code",
+        "review": "Detection signals need review"
+      },
+      "kimi-code": {
+        "label": "Kimi Code",
+        "bins": [
+          "kimi"
+        ],
+        "override": "KIMI_CODE_HOME",
+        "path": ".kimi-code/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "kimi"
+      },
+      "kiro-cli": {
+        "label": "Kiro CLI",
+        "review": "Detection signals need review"
+      },
+      "mastracode": {
+        "label": "Mastra Code",
+        "review": "Detection signals need review"
+      },
+      "mcporter": {
+        "label": "MCPorter",
+        "review": "Detection signals need review"
+      },
+      "opencode": {
+        "label": "OpenCode",
+        "bins": [
+          "opencode"
+        ],
+        "resolver": "opencode",
+        "path": ".config/opencode/opencode.jsonc",
+        "key": "mcp",
+        "format": "json",
+        "shape": "opencode"
+      },
+      "pi": {
+        "label": "Pi",
+        "review": "Detection signals need review"
+      },
+      "vscode": {
+        "label": "VS Code",
+        "bins": [
+          "code"
+        ],
+        "macApps": [
+          "Visual Studio Code"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "path": ".config/Code/User/mcp.json",
+        "key": "servers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "windsurf": {
+        "label": "Windsurf",
+        "review": "Detection signals need review"
+      },
+      "zed": {
+        "label": "Zed",
+        "review": "Detection signals need review"
+      }
+    }
+  }
+}
