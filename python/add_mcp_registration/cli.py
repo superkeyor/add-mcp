@@ -16,7 +16,7 @@ from .files import atomic_write, change, entry, install, read, server_keys, supp
 SOURCE = "https://raw.githubusercontent.com/superkeyor/add-mcp/main/"
 PLATFORMS = {"Darwin": "darwin", "Linux": "linux", "Windows": "windows"}
 LIMIT = 2 * 1024 * 1024
-OVERRIDES = {"CODEX_HOME", "GROK_HOME", "HERMES_HOME", "KIMI_CODE_HOME"}
+OVERRIDES = {"CODEX_HOME", "GROK_HOME", "HERMES_HOME", "KIMI_CODE_HOME", "COPILOT_HOME"}
 SAFE_ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 

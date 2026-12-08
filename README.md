@@ -18,3 +18,5 @@ The Python entry point is `add_mcp_registration.cli.add(server, launch, args, bu
 Pass the server name, a list containing its executable and arguments, the
 options after `mcp add`, and the path to the bundled `clients.json` snapshot.
 Both writers use the same published catalog and can register clients offline.
+
+The GitHub Copilot target covers the native VS Code harness and the CLI. It uses `$COPILOT_HOME/mcp-config.json` or `~/.copilot/mcp-config.json`.

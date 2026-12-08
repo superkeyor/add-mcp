@@ -9,5 +9,5 @@
   "hermes":{"bins":["hermes"],"override":"HERMES_HOME","resolver":"hermes"},
   "kimi-code":{"bins":["kimi"],"override":"KIMI_CODE_HOME"},
   "opencode":{"bins":["opencode"],"resolver":"opencode"},
-  "vscode":{"bins":["code"],"macApps":["Visual Studio Code"],"extensions":["github.copilot","github.copilot-chat"]}
+  "github-copilot-cli":{"bins":["copilot"],"extensions":["github.copilot","github.copilot-chat"],"override":"COPILOT_HOME"}
 }

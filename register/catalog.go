@@ -63,7 +63,7 @@ func checkCatalog(data []byte) (catalog, error) {
 func supported(v client) bool {
 	ext := filepath.Ext(v.Path)
 	formatOK := v.Format == "json" && (ext == ".json" || ext == ".jsonc") || v.Format == "toml" && ext == ".toml" || v.Format == "yaml-1.1" && ext == ".yaml"
-	return v.Review == "" && formatOK && (v.Key == "mcpServers" || v.Key == "servers" || v.Key == "mcp_servers" || v.Key == "mcp") && (v.Shape == "standard" || v.Shape == "kimi" || v.Shape == "opencode") && (v.Resolver == "" || v.Resolver == "hermes" || v.Resolver == "opencode")
+	return v.Review == "" && formatOK && (v.Key == "mcpServers" || v.Key == "servers" || v.Key == "mcp_servers" || v.Key == "mcp") && (v.Shape == "standard" || v.Shape == "kimi" || v.Shape == "opencode" || v.Shape == "copilot") && (v.Resolver == "" || v.Resolver == "hermes" || v.Resolver == "opencode")
 }
 func fetch(ctx context.Context, url string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
@@ -170,7 +170,7 @@ func destination(home string, c client) (string, error) {
 	}
 	if c.Override != "" {
 		switch c.Override {
-		case "CODEX_HOME", "GROK_HOME", "HERMES_HOME", "KIMI_CODE_HOME":
+		case "CODEX_HOME", "GROK_HOME", "HERMES_HOME", "KIMI_CODE_HOME", "COPILOT_HOME":
 		default:
 			return "", errors.New("unknown config directory override")
 		}

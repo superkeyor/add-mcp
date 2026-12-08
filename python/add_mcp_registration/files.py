@@ -19,7 +19,7 @@ def supported(client):
     return (not client.get("review")
             and Path(client.get("path", "")).suffix in FORMATS.get(client.get("format"), ())
             and client.get("key") in {"mcp", "mcpServers", "mcp_servers", "servers"}
-            and client.get("shape") in {"standard", "opencode", "kimi"}
+            and client.get("shape") in {"standard", "opencode", "kimi", "copilot"}
             and client.get("resolver") in {None, "opencode", "hermes"})
 
 
@@ -27,6 +27,8 @@ def entry(launch, shape=None, native=False):
     if shape == "opencode":
         return {"type": "local", "command": launch, "environment": {}, **({} if native else {"enabled": True})}
     result = {"command": launch[0], "args": launch[1:]}
+    if shape == "copilot":
+        result.update(type="stdio", tools=["*"])
     if shape == "kimi":
         result["transport"] = "stdio"
     return result
@@ -114,14 +116,14 @@ def change(raw, client, server, launch, replace=False):
         old = group.get(server)
         if server in group:
             if isinstance(old, dict) and all(old.get(k) == v for k, v in desired.items()
-                                            if k != "environment" or k not in old):
+                                            if k not in {"environment", "tools"} or k not in old):
                 return "configured", None
             if not replace:
                 return "conflict", None
 
         # Merge launch fields so unrelated settings on this server entry survive too.
         if isinstance(old, dict):
-            desired = {**old, **{k: v for k, v in desired.items() if k != "environment" or k not in old}}
+            desired = {**old, **{k: v for k, v in desired.items() if k not in {"environment", "tools"} or k not in old}}
         if format_ == "json":
             return "added", patch(0, keys + [server], desired)
         if keys[0] not in doc:

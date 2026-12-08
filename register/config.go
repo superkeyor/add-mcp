@@ -29,6 +29,10 @@ func (s server) entry(c client, native bool) map[string]any {
 		return m
 	}
 	m := map[string]any{"command": s.Command, "args": s.Args}
+	if c.Shape == "copilot" {
+		m["type"] = "stdio"
+		m["tools"] = []string{"*"}
+	}
 	if c.Shape == "kimi" {
 		m["transport"] = "stdio"
 	}
@@ -47,7 +51,7 @@ func configured(old any, desired map[string]any) bool {
 		return false
 	}
 	for key, value := range desired {
-		if key == "environment" && current[key] != nil {
+		if (key == "environment" || key == "tools") && current[key] != nil {
 			continue
 		}
 		if !equal(current[key], value) {
@@ -101,6 +105,13 @@ func jsonEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 		}
 		if !replace {
 			return edit{status: "conflict"}, nil
+		}
+		if current, ok := old.(map[string]any); ok && c.Shape == "copilot" {
+			for key, existing := range current {
+				if _, managed := entry[key]; !managed || key == "tools" {
+					entry[key] = existing
+				}
+			}
 		}
 	}
 	if !present {

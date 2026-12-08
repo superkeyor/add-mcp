@@ -27,8 +27,10 @@ function parse(file,format) {
     const errors=[]; const data=jsonc.parse(text,errors,{allowTrailingComma:true}); assert.equal(errors.length,0); return data;
 }
 for (const [id,agent] of Object.entries(agents)) {
+    // The deprecated Local harness uses editor-managed settings.
+    if (id === 'vscode') continue;
     const rule=reviewed[id] ?? {};
-    const item=clients[id]={label:agent.displayName};
+    const item=clients[id]={label:id === 'github-copilot-cli' ? 'GitHub Copilot (VS Code and CLI)' : agent.displayName};
     try {
         if (!reviewed[id]) {
             assert(!agent.resolveConfigPath, 'Dynamic config resolution needs review');
@@ -44,7 +46,8 @@ for (const [id,agent] of Object.entries(agents)) {
         install(id,'existing'); install(id,'catalog-test');
         const values=parse(file,agent.format);
         const entry=values[agent.configKey]['catalog-test'];
-        const shapes = {standard:{command:'catalog-command',args:['catalog-argument']},
+        const shapes = {copilot:{type:'stdio',command:'catalog-command',args:['catalog-argument'],tools:['*']},
+            standard:{command:'catalog-command',args:['catalog-argument']},
             kimi:{transport:'stdio',command:'catalog-command',args:['catalog-argument']},
             opencode:{type:'local',command:['catalog-command','catalog-argument'],environment:{},enabled:true}};
         const shape=Object.keys(shapes).find(k=>{try{assert.deepEqual(entry,shapes[k]);return true}catch{return false}});
