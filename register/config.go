@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/tailscale/hujson"
@@ -33,7 +34,28 @@ func (s server) entry(c client, native bool) map[string]any {
 	}
 	return m
 }
-func equal(a, b any) bool { x, _ := json.Marshal(a); y, _ := json.Marshal(b); return bytes.Equal(x, y) }
+func equal(a, b any) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return bytes.Equal(x, y)
+}
+
+// Users can set environment variables and client-specific options independently.
+func configured(old any, desired map[string]any) bool {
+	current, ok := old.(map[string]any)
+	if !ok {
+		return false
+	}
+	for key, value := range desired {
+		if key == "environment" && current[key] != nil {
+			continue
+		}
+		if !equal(current[key], value) {
+			return false
+		}
+	}
+	return true
+}
 
 type edit struct {
 	status string
@@ -74,7 +96,7 @@ func jsonEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 	entry := s.entry(c, native)
 	value := any(entry)
 	if old, ok := group[s.Name]; ok {
-		if equal(old, entry) {
+		if configured(old, entry) {
 			return edit{status: "configured"}, nil
 		}
 		if !replace {
@@ -104,14 +126,13 @@ func tomlEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 	}
 	entry := s.entry(c, false)
 	if old, ok := group[s.Name]; ok {
-		if equal(old, entry) {
+		if configured(old, entry) {
 			return edit{status: "configured"}, nil
 		}
 		if !replace {
 			return edit{status: "conflict"}, nil
 		}
-		// Existing tables can use inline keys or include user comments. Leave those to the user.
-		return edit{}, errors.New("existing TOML entry differs; use --print to reconcile it")
+		return replaceTOML(raw, c.Key, s, root)
 	}
 	extra, err := toml.Marshal(map[string]any{c.Key: map[string]any{s.Name: entry}})
 	if err != nil {
@@ -129,6 +150,64 @@ func tomlEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 	}
 	return edit{"ready", result}, nil
 }
+
+// Replace simple TOML assignments in place, retaining surrounding comments and
+// other settings. Verify the whole parsed result before accepting the edit.
+func replaceTOML(raw []byte, key string, s server, root map[string]any) (edit, error) {
+	tab := "[" + key + "." + s.Name + "]"
+	lines := strings.Split(string(raw), "\n")
+	section := false
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "[") {
+			header, _, _ := strings.Cut(trimmed, "#")
+			section = strings.TrimSpace(header) == tab
+			continue
+		}
+		if !section {
+			continue
+		}
+		lhs, rhs, ok := strings.Cut(line, "=")
+		field := strings.TrimSpace(lhs)
+		if !ok || (field != "command" && field != "args") {
+			continue
+		}
+		// A hash in a quoted string belongs to the value. A suffix comment
+		// starts only where the preceding assignment is valid on its own.
+		tail := ""
+		for j, ch := range rhs {
+			if ch == '#' {
+				var check map[string]any
+				if toml.Unmarshal([]byte(lhs+"="+rhs[:j]), &check) == nil {
+					tail = " " + rhs[j:]
+					break
+				}
+			}
+		}
+		val := any(s.Command)
+		if field == "args" {
+			val = s.Args
+		}
+		encoded, err := toml.Marshal(map[string]any{field: val})
+		if err != nil {
+			return edit{}, err
+		}
+		lines[i] = line[:len(line)-len(strings.TrimLeft(line, " \t"))] + strings.TrimSpace(string(encoded)) + tail
+	}
+	expected := root[key].(map[string]any)[s.Name]
+	table, ok := expected.(map[string]any)
+	if !ok {
+		return edit{}, errors.New("existing TOML entry is not a table")
+	}
+	table["command"], table["args"] = s.Command, s.Args
+	candidate := []byte(strings.Join(lines, "\n"))
+	var actual map[string]any
+	if err := toml.Unmarshal(candidate, &actual); err != nil || !equal(actual, root) {
+		return edit{}, errors.New("existing TOML layout needs manual reconciliation; use --print")
+	}
+	return edit{"ready", candidate}, nil
+}
+
 func yamlField(node *yaml.Node, key string) (*yaml.Node, error) {
 	if node.Kind != yaml.MappingNode {
 		return nil, errors.New("expected YAML mapping")
@@ -180,7 +259,7 @@ func yamlEdit(raw []byte, c client, s server, replace bool) (edit, error) {
 		if err = old.Decode(&cur); err != nil {
 			return edit{}, err
 		}
-		if equal(cur, entry) {
+		if configured(cur, entry) {
 			return edit{status: "configured"}, nil
 		}
 		if !replace {

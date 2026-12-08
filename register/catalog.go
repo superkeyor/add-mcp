@@ -158,6 +158,9 @@ func atomicFile(path string, b []byte, mode os.FileMode) error {
 }
 func destination(home string, c client) (string, error) {
 	p := filepath.Join(home, filepath.FromSlash(c.Path))
+	if runtime.GOOS == "linux" && (strings.HasPrefix(c.Path, ".config/Code/") || strings.HasPrefix(c.Path, ".config/Claude/")) && filepath.IsAbs(os.Getenv("XDG_CONFIG_HOME")) {
+		p = filepath.Join(os.Getenv("XDG_CONFIG_HOME"), filepath.FromSlash(strings.TrimPrefix(c.Path, ".config/")))
+	}
 	if runtime.GOOS == "windows" {
 		for prefix, env := range map[string]string{"AppData/Roaming/": "APPDATA", "AppData/Local/": "LOCALAPPDATA"} {
 			if strings.HasPrefix(c.Path, prefix) && filepath.IsAbs(os.Getenv(env)) {

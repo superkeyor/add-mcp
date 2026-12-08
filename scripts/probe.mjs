@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -26,10 +26,14 @@ function parse(file,format) {
     const errors=[]; const data=jsonc.parse(text,errors,{allowTrailingComma:true}); assert.equal(errors.length,0); return data;
 }
 for (const [id,agent] of Object.entries(agents)) {
-    const rule=reviewed[id];
+    const rule=reviewed[id] ?? {};
     const item=clients[id]={label:agent.displayName};
     try {
-        assert(rule,'Detection signals need review');
+        if (!reviewed[id]) {
+            assert(!agent.resolveConfigPath, 'Dynamic config resolution needs review');
+            assert(!agent.displayName.toLowerCase().includes('extension'), 'Extension mapping needs review');
+            assert(!await agent.detectGlobalInstall(), 'Ambiguous detection in empty fixture');
+        }
         const resolve=()=>agent.resolveConfigPath?.(agent,{local:false,cwd:home}) ?? agent.configPath;
         const file=resolve();
         const rel=path.relative(home,file).split(path.sep).join('/');
@@ -43,7 +47,8 @@ for (const [id,agent] of Object.entries(agents)) {
             kimi:{transport:'stdio',command:'catalog-command',args:['catalog-argument']},
             opencode:{type:'local',command:['catalog-command','catalog-argument'],environment:{},enabled:true}};
         const shape=Object.keys(shapes).find(k=>{try{assert.deepEqual(entry,shapes[k]);return true}catch{return false}});
-        assert(shape,'Unrecognized entry shape'); assert.deepEqual(entry,values[agent.configKey].existing);
+        assert(shape,'Unrecognized entry shape');
+        if (!reviewed[id]) assert(await agent.detectGlobalInstall(),'No verified installation signal'); assert.deepEqual(entry,values[agent.configKey].existing);
         install(id,'catalog-test'); assert.deepEqual(parse(file,agent.format),values);
         if(rule.resolver==='opencode'){
             const alt=file.slice(0,-1);
@@ -56,7 +61,16 @@ for (const [id,agent] of Object.entries(agents)) {
             const root=path.dirname(file);writeFileSync(path.join(root,'active_profile'),'lab');
             install(id,'catalog-test');assert(existsSync(path.join(root,'profiles','lab','config.yaml')));
         }
+        if (rule.override) {
+            const override=path.join(home,'overrides',id);
+            process.env[rule.override]=override;
+            try {
+                install(id,'override-test');
+                assert(existsSync(path.join(override,path.basename(file))),'Override destination needs review');
+            } finally {delete process.env[rule.override];}
+        }
         Object.assign(item,rule,{path:rel,key:agent.configKey,format:agent.format,shape});
     } catch(e) { item.review=String(e.message).split('\n')[0].slice(0,200); }
 }
 writeFileSync('probe-'+os+'.json',JSON.stringify({version:require('add-mcp/package.json').version,os,clients},null,2)+'\n');
+rmSync(home,{recursive:true,force:true});

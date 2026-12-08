@@ -62,6 +62,9 @@ func TestPreserve(t *testing.T) {
 				t.Fatal(got, e)
 			}
 			after, _ := os.ReadFile(path)
+			if state, err := install(path, c, s, true); err != nil || state != "added" {
+				t.Fatal("confirmed update", state, err)
+			}
 			if !bytes.Equal(b, after) {
 				t.Fatal("changed conflict")
 			}

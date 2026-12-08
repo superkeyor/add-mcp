@@ -77,7 +77,7 @@ func detect(home, path string, c client, extensions []os.DirEntry) string {
 	}
 	return strings.Join(signals, ", ")
 }
-func printEntry(w io.Writer, t target, s server) error {
+func printEntry(w, notice io.Writer, t target, s server) error {
 	if supported(t.c) {
 		raw := []byte(nil)
 		// A native OpenCode file needs a different wrapper even in print mode.
@@ -100,7 +100,8 @@ func printEntry(w io.Writer, t target, s server) error {
 		if e != nil {
 			return e
 		}
-		fmt.Fprintf(w, "%s (%s)\n%s\n", t.id, t.path, ed.output)
+		fmt.Fprintf(notice, "%s (%s)\n", t.id, t.path)
+		fmt.Fprintln(w, string(ed.output))
 		return nil
 	}
 	data, err := json.MarshalIndent(map[string]any{"mcpServers": map[string]any{s.Name: s.entry(client{}, false)}}, "", "  ")
@@ -112,6 +113,9 @@ func printEntry(w io.Writer, t target, s server) error {
 
 // Run handles arguments following "mcp add". Bundle contains the release snapshot.
 func Run(ctx context.Context, name, command string, launch, args []string, bundle []byte, in io.Reader, out, notice io.Writer) error {
+	if !idPattern.MatchString(name) || command == "" {
+		return errors.New("invalid server name or empty launcher")
+	}
 	s := server{name, command, launch}
 	var offline, all, list, printOnly bool
 	var names []string
@@ -139,7 +143,7 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		return errors.New("choose --all, --list, or explicit clients")
 	}
 	if printOnly && len(names) == 0 {
-		return printEntry(out, target{}, s)
+		return printEntry(out, notice, target{}, s)
 	}
 	cat, err := load(ctx, bundle, offline, notice)
 	if err != nil {
@@ -229,7 +233,7 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		names = detected
 	}
 	if len(names) == 0 {
-		return printEntry(out, target{}, s)
+		return printEntry(out, notice, target{}, s)
 	}
 	var errs []error
 	seen := map[string]bool{}
@@ -237,14 +241,14 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		t, ok := targets[id]
 		if !ok || !supported(t.c) {
 			fmt.Fprintf(notice, "%s: manual setup\n", id)
-			printEntry(out, target{}, s)
+			printEntry(out, notice, target{}, s)
 			if !ok {
 				errs = append(errs, fmt.Errorf("unknown client %q", id))
 			}
 			continue
 		}
 		if printOnly {
-			if e := printEntry(out, t, s); e != nil {
+			if e := printEntry(out, notice, t, s); e != nil {
 				errs = append(errs, e)
 			}
 			continue
