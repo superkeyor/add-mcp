@@ -100,8 +100,19 @@
         "review": "Unknown writer"
       },
       "github-copilot-cli": {
-        "label": "GitHub Copilot CLI",
-        "review": "Dynamic config resolution needs review"
+        "label": "GitHub Copilot (VS Code and CLI)",
+        "bins": [
+          "copilot"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "override": "COPILOT_HOME",
+        "path": ".copilot/mcp-config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "copilot"
       },
       "grok-build": {
         "label": "Grok Build",
@@ -177,23 +188,6 @@
       "pi": {
         "label": "Pi",
         "review": "Dynamic config resolution needs review"
-      },
-      "vscode": {
-        "label": "VS Code",
-        "bins": [
-          "code"
-        ],
-        "macApps": [
-          "Visual Studio Code"
-        ],
-        "extensions": [
-          "github.copilot",
-          "github.copilot-chat"
-        ],
-        "path": "Library/Application Support/Code/User/mcp.json",
-        "key": "servers",
-        "format": "json",
-        "shape": "standard"
       },
       "windsurf": {
         "label": "Windsurf",
@@ -305,8 +299,19 @@
         "review": "Unknown writer"
       },
       "github-copilot-cli": {
-        "label": "GitHub Copilot CLI",
-        "review": "Dynamic config resolution needs review"
+        "label": "GitHub Copilot (VS Code and CLI)",
+        "bins": [
+          "copilot"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "override": "COPILOT_HOME",
+        "path": ".copilot/mcp-config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "copilot"
       },
       "grok-build": {
         "label": "Grok Build",
@@ -382,23 +387,6 @@
       "pi": {
         "label": "Pi",
         "review": "Dynamic config resolution needs review"
-      },
-      "vscode": {
-        "label": "VS Code",
-        "bins": [
-          "code"
-        ],
-        "macApps": [
-          "Visual Studio Code"
-        ],
-        "extensions": [
-          "github.copilot",
-          "github.copilot-chat"
-        ],
-        "path": "AppData/Roaming/Code/User/mcp.json",
-        "key": "servers",
-        "format": "json",
-        "shape": "standard"
       },
       "windsurf": {
         "label": "Windsurf",
@@ -510,8 +498,19 @@
         "review": "Unknown writer"
       },
       "github-copilot-cli": {
-        "label": "GitHub Copilot CLI",
-        "review": "Dynamic config resolution needs review"
+        "label": "GitHub Copilot (VS Code and CLI)",
+        "bins": [
+          "copilot"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "override": "COPILOT_HOME",
+        "path": ".copilot/mcp-config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "copilot"
       },
       "grok-build": {
         "label": "Grok Build",
@@ -587,23 +586,6 @@
       "pi": {
         "label": "Pi",
         "review": "Dynamic config resolution needs review"
-      },
-      "vscode": {
-        "label": "VS Code",
-        "bins": [
-          "code"
-        ],
-        "macApps": [
-          "Visual Studio Code"
-        ],
-        "extensions": [
-          "github.copilot",
-          "github.copilot-chat"
-        ],
-        "path": ".config/Code/User/mcp.json",
-        "key": "servers",
-        "format": "json",
-        "shape": "standard"
       },
       "windsurf": {
         "label": "Windsurf",
