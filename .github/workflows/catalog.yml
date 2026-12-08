@@ -64,17 +64,20 @@ jobs:
         run: |
           gh label create catalog-review --color F9D0C4 --force
           jq -r '.platforms | to_entries[] | .key as $os | .value | to_entries[] | select(.value.review) | "- \($os) / \(.key): \(.value.review)"' clients.json > findings
-          issue=$(gh issue list --state open --label catalog-review --json number --jq '.[0].number // empty')
+          last=$(gh issue list --state all --label catalog-review --limit 1 --json number,state,body)
+          issue=$(jq -r '.[0].number // empty' <<< "$last")
+          state=$(jq -r '.[0].state // empty' <<< "$last")
           if [[ ! -s findings ]]; then
-            [[ -z "$issue" ]] || gh issue close "$issue"
+            [[ "$state" != OPEN ]] || gh issue close "$issue"
             exit 0
           fi
           fingerprint=$(sha256sum findings | cut -d' ' -f1)
-          if [[ -n "$issue" ]] && gh issue view "$issue" --json body --jq .body | grep -Fq "$fingerprint"; then exit 0; fi
+          if jq -e --arg fingerprint "$fingerprint" '(.[0].body // "") | contains($fingerprint)' <<< "$last" >/dev/null; then exit 0; fi
           { echo "Upstream add-mcp $(jq -r .upstream latest.json). Review detection, destination or writer before enabling automatic setup."; cat findings; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo "<!-- $fingerprint -->"; } > issue.md
           if [[ -z "$issue" ]]; then
             gh issue create --assignee superkeyor --label catalog-review --title 'Review MCP client mappings' --body-file issue.md
           else
+            [[ "$state" == OPEN ]] || gh issue reopen "$issue"
             gh issue edit "$issue" --body-file issue.md
             gh issue comment "$issue" --body 'The set of client mappings requiring review changed.'
           fi
