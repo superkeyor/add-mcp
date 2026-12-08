@@ -184,7 +184,7 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		targets[id] = t
 		if t.detected != "" {
 			detected = append(detected, id)
-		} else {
+		} else if supported(t.c) {
 			others = append(others, id)
 		}
 	}
@@ -197,7 +197,7 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		}
 		for i, id := range detected {
 			t := targets[id]
-			status := "available"
+			status := "Available"
 			if b, _, e := readConfig(t.path); e == nil {
 				if ed, e := plan(b, t.c, s, false); e != nil {
 					status = "Couldn’t read configuration"
@@ -207,22 +207,22 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 			} else {
 				status = "Couldn’t read configuration"
 			}
-			fmt.Fprintf(out, "  %d. %s [%s] — %s — %s\n", i+1, id, t.detected, statusText(status), t.path)
+			fmt.Fprintf(out, "  %d. %s (%s)\n", i+1, id, statusText(status))
+			fmt.Fprintf(out, "     %s\n", t.path)
+			fmt.Fprintf(out, "     Detected by %s\n", t.detected)
 		}
 		if list {
-			fmt.Fprintln(out, "Other clients")
-			for _, id := range others {
-				state := "supported"
-				if !supported(targets[id].c) {
-					state = "manual setup"
+			if len(others) > 0 {
+				fmt.Fprintln(out, "\nOther supported clients")
+				for _, id := range others {
+					fmt.Fprintf(out, "  %s\n", id)
 				}
-				fmt.Fprintf(out, "  %s (%s)\n", id, state)
 			}
 			return nil
 		}
 	}
 	if guided && len(detected) > 0 {
-		fmt.Fprint(out, "Choose numbers, all, or Enter to cancel: ")
+		fmt.Fprint(out, "\nChoose numbers, all, or Enter to cancel: ")
 		line, e := reader.ReadString('\n')
 		if e != nil && e != io.EOF {
 			return e

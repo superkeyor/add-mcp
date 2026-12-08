@@ -20,3 +20,5 @@ options after `mcp add`, and the path to the bundled `clients.json` snapshot.
 Both writers use the same published catalog and can register clients offline.
 
 The GitHub Copilot target covers the native VS Code harness and the CLI. It uses `$COPILOT_HOME/mcp-config.json` or `~/.copilot/mcp-config.json`.
+
+Setup lists only clients a writer supports on the current platform. Unverified upstream entries stay in the generated catalog for diagnostics and explicit manual setup.

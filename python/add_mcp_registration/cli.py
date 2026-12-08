@@ -217,15 +217,19 @@ def add(server, launch, args, bundle):
                 state, _ = change(read(paths[name]).decode("utf-8-sig"), entries[name], server, launch)
             except (OSError, RegistrationError, ValueError):
                 state = "Couldn’t read configuration"
-            print(f"  {index}. {name} [{signals}] — {status_text(state) if state != 'added' else 'available'} — {paths[name]}")
+            print(f"  {index}. {name} ({status_text(state) if state != 'added' else 'Available'})")
+            print(f"     {paths[name]}")
+            print(f"     Detected by {signals}")
         if options.list:
-            print("Other clients")
-            for name in sorted(entries.keys() - found.keys()):
-                print(f"  {name} ({'supported' if name in paths else 'manual setup'})")
+            others = sorted(paths.keys() - found.keys())
+            if others:
+                print("\nOther supported clients")
+                for name in others:
+                    print(f"  {name}")
             return 0
     names = options.clients
     if guided and found:
-        selection = prompt("Choose numbers, all, or Enter to cancel: ")
+        selection = prompt("\nChoose numbers, all, or Enter to cancel: ")
         if not selection:
             return 0
         if selection == "all":
