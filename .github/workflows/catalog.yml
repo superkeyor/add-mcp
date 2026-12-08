@@ -44,7 +44,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      issues: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -58,26 +57,21 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add clients.json latest.json snapshots/
           git diff --cached --quiet || { git commit -m 'Publish verified client catalog'; git push; }
-      - name: Reconcile catalog review issue
+  report-error:
+    needs: [resolve, probe, publish]
+    if: ${{ failure() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Record the failed run once
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh label create catalog-review --color F9D0C4 --force
-          jq -r '.platforms | to_entries[] | .key as $os | .value | to_entries[] | select(.value.review) | "- \($os) / \(.key): \(.value.review)"' clients.json > findings
-          last=$(gh issue list --state all --label catalog-review --limit 1 --json number,state,body)
-          issue=$(jq -r '.[0].number // empty' <<< "$last")
-          state=$(jq -r '.[0].state // empty' <<< "$last")
-          if [[ ! -s findings ]]; then
-            [[ "$state" != OPEN ]] || gh issue close "$issue"
-            exit 0
-          fi
-          fingerprint=$(sha256sum findings | cut -d' ' -f1)
-          if jq -e --arg fingerprint "$fingerprint" '(.[0].body // "") | contains($fingerprint)' <<< "$last" >/dev/null; then exit 0; fi
-          { echo "Upstream add-mcp $(jq -r .upstream latest.json). Review detection, destination or writer before enabling automatic setup."; cat findings; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo "<!-- $fingerprint -->"; } > issue.md
+          gh label create catalog-error --color B60205 --force
+          issue=$(gh issue list --state open --label catalog-error --limit 1 --json number --jq '.[0].number // empty')
           if [[ -z "$issue" ]]; then
-            gh issue create --assignee superkeyor --label catalog-review --title 'Review MCP client mappings' --body-file issue.md
-          else
-            [[ "$state" == OPEN ]] || gh issue reopen "$issue"
-            gh issue edit "$issue" --body-file issue.md
-            gh issue comment "$issue" --body 'The set of client mappings requiring review changed.'
+            gh issue create --label catalog-error --title 'Client catalog verification failed' \
+              --body "Inspect the [failed workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
           fi

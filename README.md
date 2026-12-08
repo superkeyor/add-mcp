@@ -7,3 +7,5 @@ CI probes a pinned npm version on macOS, Windows and Linux with temporary homes.
 The fixtures test config file behavior, not end-to-end registration in an installed GUI. User data and machine paths do not belong in this repo.
 
 The Go register package implements the shared guided installer. Go consumers compile it directly. Python consumers can bundle the cmd/register adapter, which takes the catalog, server name, executable and launch arguments before a literal --. A release runs scripts/refresh-catalog.py once to write clients.json and clients.lock.json into its package. Runtime discovery downloads only declarative data. The reviewed local writers handle JSON/JSONC, TOML and YAML.
+
+Passing updates publish automatically. Unsupported mappings remain manual. A failed catalog workflow opens one unassigned `catalog-error` issue; an existing open issue suppresses duplicates.

@@ -16,6 +16,7 @@ for (const item of Object.values(reviewed)) if (item.override) delete process.en
 const { agents } = await import('add-mcp');
 const os = {darwin:'darwin',win32:'windows',linux:'linux'}[process.platform];
 const clients = {};
+const previous = JSON.parse(readFileSync(new URL('../clients.json', import.meta.url))).platforms[os];
 function install(id,name) {
     execFileSync(process.execPath,[cli,'catalog-command catalog-argument','-g','-a',id,'-n',name,'-y'],{cwd:home,stdio:'pipe',timeout:20000});
 }
@@ -70,7 +71,12 @@ for (const [id,agent] of Object.entries(agents)) {
             } finally {delete process.env[rule.override];}
         }
         Object.assign(item,rule,{path:rel,key:agent.configKey,format:agent.format,shape});
-    } catch(e) { item.review=String(e.message).split('\n')[0].slice(0,200); }
+    } catch(e) {
+        // A failing executable or a regression in a previously verified writer is an error.
+        // New unsupported shapes stay available for manual setup without an approval request.
+        if (e.status != null || (e.code && e.code !== 'ERR_ASSERTION') || previous[id]?.path) throw e;
+        item.review=String(e.message).split('\n')[0].slice(0,200);
+    }
 }
 writeFileSync('probe-'+os+'.json',JSON.stringify({version:require('add-mcp/package.json').version,os,clients},null,2)+'\n');
 rmSync(home,{recursive:true,force:true});
