@@ -1,0 +1,281 @@
+package register
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/tailscale/hujson"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+)
+
+const usage = `Set up this MCP server in your apps.
+
+Usage:
+    TOOL mcp add [CLIENT ...] [--offline]
+    TOOL mcp add --all [--offline]
+    TOOL mcp add --list [--offline]
+    TOOL mcp add [CLIENT] --print [--offline]
+    -h, --help  show this help
+
+Notes:
+    1. With no targets, choose detected apps interactively. --all selects every detected supported app.
+    2. --list shows detected and supported apps. --print shows manual configuration.
+    3. --offline uses a cached or bundled list. No network access is needed.
+
+Example:
+    TOOL mcp add codex cursor
+`
+
+type target struct {
+	id             string
+	c              client
+	path, detected string
+}
+
+func detect(home, path string, c client, extensions []os.DirEntry) string {
+	var signals []string
+	if exists(path) {
+		signals = append(signals, "config")
+	}
+	for _, bin := range c.Bins {
+		if filepath.Base(bin) == bin {
+			if _, err := exec.LookPath(bin); err == nil {
+				signals = append(signals, bin)
+			}
+		}
+	}
+	if runtime.GOOS == "darwin" {
+		for _, app := range c.MacApps {
+			if exists(filepath.Join("/Applications", app+".app")) || exists(filepath.Join(home, "Applications", app+".app")) {
+				signals = append(signals, app+".app")
+			}
+		}
+	}
+	for _, dir := range c.Dirs {
+		if filepath.IsLocal(dir) && exists(filepath.Join(home, dir)) {
+			signals = append(signals, dir)
+		}
+	}
+	if dir := filepath.Dir(path); dir != home && exists(dir) {
+		signals = append(signals, "settings folder")
+	}
+	for _, id := range c.Extensions {
+		for _, e := range extensions {
+			if strings.HasPrefix(strings.ToLower(e.Name()), id+"-") {
+				signals = append(signals, "VS Code extension "+id)
+				break
+			}
+		}
+	}
+	return strings.Join(signals, ", ")
+}
+func printEntry(w io.Writer, t target, s server) error {
+	if supported(t.c) {
+		raw := []byte(nil)
+		// A native OpenCode file needs a different wrapper even in print mode.
+		if t.c.Resolver == "opencode" {
+			b, _, e := readConfig(t.path)
+			if e != nil {
+				return e
+			}
+			if len(b) > 0 {
+				root, e := hujson.Parse(b)
+				if e != nil {
+					return e
+				}
+				if root.Find("/mcp/servers") != nil {
+					raw = []byte(`{"mcp":{"servers":{}}}`)
+				}
+			}
+		}
+		ed, e := plan(raw, t.c, s, false)
+		if e != nil {
+			return e
+		}
+		fmt.Fprintf(w, "%s (%s)\n%s\n", t.id, t.path, ed.output)
+		return nil
+	}
+	data, err := json.MarshalIndent(map[string]any{"mcpServers": map[string]any{s.Name: s.entry(client{}, false)}}, "", "  ")
+	if err == nil {
+		fmt.Fprintln(w, string(data))
+	}
+	return err
+}
+
+// Run handles arguments following "mcp add". Bundle contains the release snapshot.
+func Run(ctx context.Context, name, command string, launch, args []string, bundle []byte, in io.Reader, out, notice io.Writer) error {
+	s := server{name, command, launch}
+	var offline, all, list, printOnly bool
+	var names []string
+	for _, a := range args {
+		switch a {
+		case "-h", "--help", "help":
+			fmt.Fprint(out, strings.ReplaceAll(usage, "TOOL", name))
+			return nil
+		case "--offline":
+			offline = true
+		case "--all":
+			all = true
+		case "--list":
+			list = true
+		case "--print":
+			printOnly = true
+		default:
+			if strings.HasPrefix(a, "-") {
+				return fmt.Errorf("unknown option %q; use --help", a)
+			}
+			names = append(names, a)
+		}
+	}
+	if all && (len(names) > 0 || list || printOnly) || list && (len(names) > 0 || printOnly) {
+		return errors.New("choose --all, --list, or explicit clients")
+	}
+	if printOnly && len(names) == 0 {
+		return printEntry(out, target{}, s)
+	}
+	cat, err := load(ctx, bundle, offline, notice)
+	if err != nil {
+		return err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	exts, _ := os.ReadDir(filepath.Join(home, ".vscode", "extensions"))
+	targets := map[string]target{}
+	var detected, others []string
+	for _, id := range sortedKeys(cat.Platforms[runtime.GOOS]) {
+		c := cat.Platforms[runtime.GOOS][id]
+		t := target{id: id, c: c}
+		if supported(c) {
+			t.path, err = destination(home, c)
+			if err != nil {
+				t.c.Review = err.Error()
+			} else {
+				t.detected = detect(home, t.path, c, exts)
+			}
+		}
+		targets[id] = t
+		if t.detected != "" {
+			detected = append(detected, id)
+		} else {
+			others = append(others, id)
+		}
+	}
+	reader := bufio.NewReader(in)
+	guided := !list && !all && !printOnly && len(names) == 0
+	if list || guided {
+		fmt.Fprintln(out, "Detected apps")
+		if len(detected) == 0 {
+			fmt.Fprintln(out, "  None detected.")
+		}
+		for i, id := range detected {
+			t := targets[id]
+			status := "available"
+			if b, _, e := readConfig(t.path); e == nil {
+				if ed, e := plan(b, t.c, s, false); e != nil {
+					status = "needs manual review"
+				} else if ed.status != "ready" {
+					status = ed.status
+				}
+			} else {
+				status = "unreadable"
+			}
+			fmt.Fprintf(out, "  %d. %s [%s] — %s — %s\n", i+1, id, t.detected, status, t.path)
+		}
+		if list {
+			fmt.Fprintln(out, "Other clients")
+			for _, id := range others {
+				state := "supported"
+				if !supported(targets[id].c) {
+					state = "manual setup"
+				}
+				fmt.Fprintf(out, "  %s (%s)\n", id, state)
+			}
+			return nil
+		}
+	}
+	if guided && len(detected) > 0 {
+		fmt.Fprint(out, "Choose numbers, all, or Enter to cancel: ")
+		line, e := reader.ReadString('\n')
+		if e != nil && e != io.EOF {
+			return e
+		}
+		line = strings.TrimSpace(line)
+		if line == "" {
+			return nil
+		}
+		if line == "all" {
+			names = detected
+		} else {
+			for _, word := range strings.Fields(strings.ReplaceAll(line, ",", " ")) {
+				i, e := strconv.Atoi(word)
+				if e != nil || i < 1 || i > len(detected) {
+					return fmt.Errorf("unknown selection %q", word)
+				}
+				names = append(names, detected[i-1])
+			}
+		}
+	}
+	if all {
+		names = detected
+	}
+	if len(names) == 0 {
+		return printEntry(out, target{}, s)
+	}
+	var errs []error
+	seen := map[string]bool{}
+	for _, id := range names {
+		t, ok := targets[id]
+		if !ok || !supported(t.c) {
+			fmt.Fprintf(notice, "%s: manual setup\n", id)
+			printEntry(out, target{}, s)
+			if !ok {
+				errs = append(errs, fmt.Errorf("unknown client %q", id))
+			}
+			continue
+		}
+		if printOnly {
+			if e := printEntry(out, t, s); e != nil {
+				errs = append(errs, e)
+			}
+			continue
+		}
+		key := t.path
+		if resolved, e := filepath.EvalSymlinks(key); e == nil {
+			key = resolved
+		}
+		if runtime.GOOS == "windows" {
+			key = strings.ToLower(key)
+		}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		state, e := install(t.path, t.c, s, false)
+		if e == nil && state == "conflict" && guided {
+			fmt.Fprintf(out, "%s already has a different %s entry. Replace it? [y/N] ", id, name)
+			line, _ := reader.ReadString('\n')
+			if strings.EqualFold(strings.TrimSpace(line), "y") {
+				state, e = install(t.path, t.c, s, true)
+			}
+		}
+		if e != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", id, e))
+			continue
+		}
+		fmt.Fprintf(out, "%s: %s (%s)\n", id, state, t.path)
+		if state == "conflict" && !guided {
+			errs = append(errs, fmt.Errorf("%s: existing entry differs", id))
+		}
+	}
+	return errors.Join(errs...)
+}

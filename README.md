@@ -5,3 +5,5 @@ Global stdio client registrations for Peek, WebBridge and VBA. The catalog is de
 CI probes a pinned npm version on macOS, Windows and Linux with temporary homes. Reviewed client detection signals live in reviewed.json. Entries with a review field require manual setup. clients.json is the current catalog; latest.json identifies an immutable snapshots/<sha256>.json for release bundling. Fetch the manifest first and verify the snapshot checksum before use. Scheduled checks run weekly and may also be triggered from Actions.
 
 The fixtures test config file behavior, not end-to-end registration in an installed GUI. User data and machine paths do not belong in this repo.
+
+The Go register package implements the shared guided installer. Go consumers compile it directly. Python consumers can bundle the cmd/register adapter, which takes the catalog, server name, executable and launch arguments before a literal --. A release runs scripts/refresh-catalog.py once to write clients.json and clients.lock.json into its package. Runtime discovery downloads only declarative data. The reviewed local writers handle JSON/JSONC, TOML and YAML.
