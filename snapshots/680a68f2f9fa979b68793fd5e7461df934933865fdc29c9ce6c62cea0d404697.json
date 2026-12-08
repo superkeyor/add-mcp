@@ -1,0 +1,621 @@
+{
+  "schema": 1,
+  "upstream": "2.6.1",
+  "platforms": {
+    "darwin": {
+      "antigravity": {
+        "label": "Antigravity",
+        "bins": [
+          "antigravity"
+        ],
+        "macApps": [
+          "Antigravity"
+        ],
+        "path": ".gemini/config/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "cline": {
+        "label": "Cline VSCode Extension",
+        "review": "Extension mapping needs review"
+      },
+      "cline-cli": {
+        "label": "Cline CLI",
+        "review": "Unrecognized entry shape"
+      },
+      "claude-code": {
+        "label": "Claude Code",
+        "bins": [
+          "claude"
+        ],
+        "dirs": [
+          ".claude"
+        ],
+        "extensions": [
+          "anthropic.claude-code"
+        ],
+        "path": ".claude.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "claude-desktop": {
+        "label": "Claude Desktop",
+        "macApps": [
+          "Claude"
+        ],
+        "path": "Library/Application Support/Claude/claude_desktop_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "codex": {
+        "label": "Codex",
+        "bins": [
+          "codex"
+        ],
+        "extensions": [
+          "openai.chatgpt"
+        ],
+        "override": "CODEX_HOME",
+        "path": ".codex/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "cursor": {
+        "label": "Cursor",
+        "bins": [
+          "cursor"
+        ],
+        "macApps": [
+          "Cursor"
+        ],
+        "path": ".cursor/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "factory-droid": {
+        "label": "Factory Droid",
+        "review": "Unrecognized entry shape"
+      },
+      "fx": {
+        "label": "fx",
+        "review": "Unrecognized entry shape"
+      },
+      "gemini-cli": {
+        "label": "Gemini CLI",
+        "bins": [
+          "gemini"
+        ],
+        "path": ".gemini/settings.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "goose": {
+        "label": "Goose",
+        "review": "Unknown writer"
+      },
+      "github-copilot-cli": {
+        "label": "GitHub Copilot CLI",
+        "review": "Dynamic config resolution needs review"
+      },
+      "grok-build": {
+        "label": "Grok Build",
+        "bins": [
+          "grok"
+        ],
+        "override": "GROK_HOME",
+        "path": ".grok/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "hermes": {
+        "label": "Hermes Agent",
+        "bins": [
+          "hermes"
+        ],
+        "override": "HERMES_HOME",
+        "resolver": "hermes",
+        "path": ".hermes/config.yaml",
+        "key": "mcp_servers",
+        "format": "yaml-1.1",
+        "shape": "standard"
+      },
+      "junie": {
+        "label": "Junie",
+        "review": "Dynamic config resolution needs review"
+      },
+      "kilo-code": {
+        "label": "Kilo Code",
+        "review": "Dynamic config resolution needs review"
+      },
+      "kimi-code": {
+        "label": "Kimi Code",
+        "bins": [
+          "kimi"
+        ],
+        "override": "KIMI_CODE_HOME",
+        "path": ".kimi-code/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "kimi"
+      },
+      "kiro-cli": {
+        "label": "Kiro CLI",
+        "path": ".kiro/settings/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "mastracode": {
+        "label": "Mastra Code",
+        "path": ".mastracode/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "mcporter": {
+        "label": "MCPorter",
+        "review": "Dynamic config resolution needs review"
+      },
+      "opencode": {
+        "label": "OpenCode",
+        "bins": [
+          "opencode"
+        ],
+        "resolver": "opencode",
+        "path": ".config/opencode/opencode.jsonc",
+        "key": "mcp",
+        "format": "json",
+        "shape": "opencode"
+      },
+      "pi": {
+        "label": "Pi",
+        "review": "Dynamic config resolution needs review"
+      },
+      "vscode": {
+        "label": "VS Code",
+        "bins": [
+          "code"
+        ],
+        "macApps": [
+          "Visual Studio Code"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "path": "Library/Application Support/Code/User/mcp.json",
+        "key": "servers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "windsurf": {
+        "label": "Windsurf",
+        "path": ".codeium/windsurf/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "zed": {
+        "label": "Zed",
+        "review": "Unknown key"
+      }
+    },
+    "windows": {
+      "antigravity": {
+        "label": "Antigravity",
+        "bins": [
+          "antigravity"
+        ],
+        "macApps": [
+          "Antigravity"
+        ],
+        "path": ".gemini/config/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "cline": {
+        "label": "Cline VSCode Extension",
+        "review": "Extension mapping needs review"
+      },
+      "cline-cli": {
+        "label": "Cline CLI",
+        "review": "Unrecognized entry shape"
+      },
+      "claude-code": {
+        "label": "Claude Code",
+        "bins": [
+          "claude"
+        ],
+        "dirs": [
+          ".claude"
+        ],
+        "extensions": [
+          "anthropic.claude-code"
+        ],
+        "path": ".claude.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "claude-desktop": {
+        "label": "Claude Desktop",
+        "macApps": [
+          "Claude"
+        ],
+        "path": "AppData/Roaming/Claude/claude_desktop_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "codex": {
+        "label": "Codex",
+        "bins": [
+          "codex"
+        ],
+        "extensions": [
+          "openai.chatgpt"
+        ],
+        "override": "CODEX_HOME",
+        "path": ".codex/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "cursor": {
+        "label": "Cursor",
+        "bins": [
+          "cursor"
+        ],
+        "macApps": [
+          "Cursor"
+        ],
+        "path": ".cursor/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "factory-droid": {
+        "label": "Factory Droid",
+        "review": "Unrecognized entry shape"
+      },
+      "fx": {
+        "label": "fx",
+        "review": "Unrecognized entry shape"
+      },
+      "gemini-cli": {
+        "label": "Gemini CLI",
+        "bins": [
+          "gemini"
+        ],
+        "path": ".gemini/settings.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "goose": {
+        "label": "Goose",
+        "review": "Unknown writer"
+      },
+      "github-copilot-cli": {
+        "label": "GitHub Copilot CLI",
+        "review": "Dynamic config resolution needs review"
+      },
+      "grok-build": {
+        "label": "Grok Build",
+        "bins": [
+          "grok"
+        ],
+        "override": "GROK_HOME",
+        "path": ".grok/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "hermes": {
+        "label": "Hermes Agent",
+        "bins": [
+          "hermes"
+        ],
+        "override": "HERMES_HOME",
+        "resolver": "hermes",
+        "path": "AppData/Local/hermes/config.yaml",
+        "key": "mcp_servers",
+        "format": "yaml-1.1",
+        "shape": "standard"
+      },
+      "junie": {
+        "label": "Junie",
+        "review": "Dynamic config resolution needs review"
+      },
+      "kilo-code": {
+        "label": "Kilo Code",
+        "review": "Dynamic config resolution needs review"
+      },
+      "kimi-code": {
+        "label": "Kimi Code",
+        "bins": [
+          "kimi"
+        ],
+        "override": "KIMI_CODE_HOME",
+        "path": ".kimi-code/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "kimi"
+      },
+      "kiro-cli": {
+        "label": "Kiro CLI",
+        "path": ".kiro/settings/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "mastracode": {
+        "label": "Mastra Code",
+        "path": ".mastracode/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "mcporter": {
+        "label": "MCPorter",
+        "review": "Dynamic config resolution needs review"
+      },
+      "opencode": {
+        "label": "OpenCode",
+        "bins": [
+          "opencode"
+        ],
+        "resolver": "opencode",
+        "path": ".config/opencode/opencode.jsonc",
+        "key": "mcp",
+        "format": "json",
+        "shape": "opencode"
+      },
+      "pi": {
+        "label": "Pi",
+        "review": "Dynamic config resolution needs review"
+      },
+      "vscode": {
+        "label": "VS Code",
+        "bins": [
+          "code"
+        ],
+        "macApps": [
+          "Visual Studio Code"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "path": "AppData/Roaming/Code/User/mcp.json",
+        "key": "servers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "windsurf": {
+        "label": "Windsurf",
+        "path": ".codeium/windsurf/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "zed": {
+        "label": "Zed",
+        "review": "Unknown key"
+      }
+    },
+    "linux": {
+      "antigravity": {
+        "label": "Antigravity",
+        "bins": [
+          "antigravity"
+        ],
+        "macApps": [
+          "Antigravity"
+        ],
+        "path": ".gemini/config/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "cline": {
+        "label": "Cline VSCode Extension",
+        "review": "Extension mapping needs review"
+      },
+      "cline-cli": {
+        "label": "Cline CLI",
+        "review": "Unrecognized entry shape"
+      },
+      "claude-code": {
+        "label": "Claude Code",
+        "bins": [
+          "claude"
+        ],
+        "dirs": [
+          ".claude"
+        ],
+        "extensions": [
+          "anthropic.claude-code"
+        ],
+        "path": ".claude.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "claude-desktop": {
+        "label": "Claude Desktop",
+        "macApps": [
+          "Claude"
+        ],
+        "path": ".config/Claude/claude_desktop_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "codex": {
+        "label": "Codex",
+        "bins": [
+          "codex"
+        ],
+        "extensions": [
+          "openai.chatgpt"
+        ],
+        "override": "CODEX_HOME",
+        "path": ".codex/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "cursor": {
+        "label": "Cursor",
+        "bins": [
+          "cursor"
+        ],
+        "macApps": [
+          "Cursor"
+        ],
+        "path": ".cursor/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "factory-droid": {
+        "label": "Factory Droid",
+        "review": "Unrecognized entry shape"
+      },
+      "fx": {
+        "label": "fx",
+        "review": "Unrecognized entry shape"
+      },
+      "gemini-cli": {
+        "label": "Gemini CLI",
+        "bins": [
+          "gemini"
+        ],
+        "path": ".gemini/settings.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "goose": {
+        "label": "Goose",
+        "review": "Unknown writer"
+      },
+      "github-copilot-cli": {
+        "label": "GitHub Copilot CLI",
+        "review": "Dynamic config resolution needs review"
+      },
+      "grok-build": {
+        "label": "Grok Build",
+        "bins": [
+          "grok"
+        ],
+        "override": "GROK_HOME",
+        "path": ".grok/config.toml",
+        "key": "mcp_servers",
+        "format": "toml",
+        "shape": "standard"
+      },
+      "hermes": {
+        "label": "Hermes Agent",
+        "bins": [
+          "hermes"
+        ],
+        "override": "HERMES_HOME",
+        "resolver": "hermes",
+        "path": ".hermes/config.yaml",
+        "key": "mcp_servers",
+        "format": "yaml-1.1",
+        "shape": "standard"
+      },
+      "junie": {
+        "label": "Junie",
+        "review": "Dynamic config resolution needs review"
+      },
+      "kilo-code": {
+        "label": "Kilo Code",
+        "review": "Dynamic config resolution needs review"
+      },
+      "kimi-code": {
+        "label": "Kimi Code",
+        "bins": [
+          "kimi"
+        ],
+        "override": "KIMI_CODE_HOME",
+        "path": ".kimi-code/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "kimi"
+      },
+      "kiro-cli": {
+        "label": "Kiro CLI",
+        "path": ".kiro/settings/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "mastracode": {
+        "label": "Mastra Code",
+        "path": ".mastracode/mcp.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "mcporter": {
+        "label": "MCPorter",
+        "review": "Dynamic config resolution needs review"
+      },
+      "opencode": {
+        "label": "OpenCode",
+        "bins": [
+          "opencode"
+        ],
+        "resolver": "opencode",
+        "path": ".config/opencode/opencode.jsonc",
+        "key": "mcp",
+        "format": "json",
+        "shape": "opencode"
+      },
+      "pi": {
+        "label": "Pi",
+        "review": "Dynamic config resolution needs review"
+      },
+      "vscode": {
+        "label": "VS Code",
+        "bins": [
+          "code"
+        ],
+        "macApps": [
+          "Visual Studio Code"
+        ],
+        "extensions": [
+          "github.copilot",
+          "github.copilot-chat"
+        ],
+        "path": ".config/Code/User/mcp.json",
+        "key": "servers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "windsurf": {
+        "label": "Windsurf",
+        "path": ".codeium/windsurf/mcp_config.json",
+        "key": "mcpServers",
+        "format": "json",
+        "shape": "standard"
+      },
+      "zed": {
+        "label": "Zed",
+        "review": "Unknown key"
+      }
+    }
+  }
+}
