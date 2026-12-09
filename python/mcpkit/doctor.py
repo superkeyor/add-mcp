@@ -70,9 +70,10 @@ class Tool:
         self.catalog = Path(catalog or CATALOG)
         self.scope_help = scope_help
 
-    def _checks(self, scope, clients=(), no_mcp=False, offline=True, notice=sys.stderr):
+    def _checks(self, scope, clients=(), no_mcp=False, offline=True, notice=None):
         # Only the first registration lookup may use the network; later ones use the refreshed cache.
         state = {"offline": offline}
+        notice = notice or sys.stderr
 
         def run():
             result = list(self.own(scope)) if self.own else []
@@ -83,7 +84,7 @@ class Tool:
             return result
         return run
 
-    def report(self, scope=None, notice=sys.stderr):
+    def report(self, scope=None, notice=None):
         """The doctor report as JSON-ready data, without printing: for a tool's MCP doctor tool."""
         return self._report(scope, notice)[0]
 
@@ -92,8 +93,10 @@ class Tool:
         return {"checks": [c.as_json() for c in checks],
                 "exit": EXIT_FAILED if any(c.status == FAIL for c in checks) else EXIT_OK}, checks
 
-    def doctor(self, args, scope=None, out=sys.stdout, err=sys.stderr):
-        """Run TOOL doctor ARGS; scope comes from the caller's own parsing. Returns the exit status."""
+    def doctor(self, args, scope=None, out=None, err=None):
+        """Run TOOL doctor ARGS; scope comes from the caller's own parsing. Returns the exit status.
+        Streams default to sys.stdout and sys.stderr as they are at the call (also when redirected)."""
+        out, err = out or sys.stdout, err or sys.stderr
         json_out = False
         for a in args:
             if a in ("-h", "--help", "help"):
@@ -107,9 +110,10 @@ class Tool:
         self._print(out, report, checks, json_out, setup=False)
         return report["exit"]
 
-    def setup(self, args, stdin=sys.stdin, out=sys.stdout, err=sys.stderr):
+    def setup(self, args, stdin=None, out=None, err=None):
         """Run TOOL setup ARGS. Questions go to err and are answered from stdin:
         an empty line accepts, end of input declines. Returns the exit status."""
+        stdin, out, err = stdin or sys.stdin, out or sys.stdout, err or sys.stderr
         flags = {"--dry-run": False, "--json": False, "--no-mcp": False, "--offline": False, "--yes": False}
         clients = []
         for a in args:

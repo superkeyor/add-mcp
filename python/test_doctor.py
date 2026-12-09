@@ -122,6 +122,14 @@ class DoctorTest(unittest.TestCase):
         self.assertIn("Register demo-dev in cursor", out.getvalue())
         self.assertIn("demo -p dev setup can fix", out.getvalue())
 
+    def test_streams_follow_redirection(self):
+        """Default streams are looked up at the call, so redirect_stdout (and pytest's capture) sees them."""
+        import contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.tool.doctor(["--json"])
+        self.assertIn('"checks"', out.getvalue())
+
     def test_no_app_detected(self):
         (self.home / ".cursor").rmdir()
         check = self.tool.registration([], True)
