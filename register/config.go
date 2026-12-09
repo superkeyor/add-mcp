@@ -345,6 +345,22 @@ func readConfig(path string) ([]byte, os.FileMode, error) {
 	return b, st.Mode(), err
 }
 func install(path string, c client, s server, replace bool) (string, error) {
+	return rewrite(path, true, func(raw []byte) (edit, error) {
+		change, err := plan(raw, c, s, replace)
+		if err != nil && !replace {
+			return edit{}, errors.New("couldn’t read configuration. Use --print for manual setup")
+		}
+		return change, err
+	}, func(saved []byte) bool {
+		check, err := plan(saved, c, s, false)
+		return err == nil && check.status == "configured"
+	}, "added")
+}
+
+// rewrite applies change to the config at path under a lock, writes it atomically and
+// verifies the saved file. It returns change's status when there is nothing to write.
+// With create false, a missing file is passed to change as empty and never created.
+func rewrite(path string, create bool, change func([]byte) (edit, error), verify func([]byte) bool, done string) (string, error) {
 	// Resolve existing symlinks before replacing a file. Refuse dangling links.
 	if _, err := os.Lstat(path); err == nil {
 		p, err := filepath.EvalSymlinks(path)
@@ -352,11 +368,17 @@ func install(path string, c client, s server, replace bool) (string, error) {
 			return "", err
 		}
 		path = p
+	} else if !create {
+		next, err := change(nil)
+		if err == nil && next.output != nil {
+			err = errors.New("nothing to change in a missing config")
+		}
+		return next.status, err
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return "", err
 	}
-	lock, err := os.OpenFile(path+".add-mcp.lock", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	lock, err := os.OpenFile(path+".mcpkit.lock", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return "", fmt.Errorf("config busy or inaccessible: %w", err)
 	}
@@ -366,30 +388,26 @@ func install(path string, c client, s server, replace bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	change, err := plan(raw, c, s, replace)
+	next, err := change(raw)
 	if err != nil {
-		if replace {
-			return "", err
-		}
-		return "", errors.New("couldn’t read configuration. Use --print for manual setup")
+		return "", err
 	}
-	if change.output == nil {
-		return change.status, nil
+	if next.output == nil {
+		return next.status, nil
 	}
 	current, _, err := readConfig(path)
 	if err != nil || !bytes.Equal(raw, current) {
 		return "", errors.New("config changed during setup; retry")
 	}
-	if err := atomicFile(path, change.output, mode); err != nil {
+	if err := atomicFile(path, next.output, mode); err != nil {
 		return "", err
 	}
 	saved, _, err := readConfig(path)
 	if err != nil {
 		return "", fmt.Errorf("could not verify the saved config: %w", err)
 	}
-	check, err := plan(saved, c, s, false)
-	if err != nil || check.status != "configured" {
+	if !verify(saved) {
 		return "", errors.New("could not verify the saved entry")
 	}
-	return "added", nil
+	return done, nil
 }

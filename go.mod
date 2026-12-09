@@ -1,4 +1,4 @@
-module github.com/superkeyor/add-mcp
+module github.com/superkeyor/mcpkit
 
 go 1.21.0
 

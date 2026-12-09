@@ -1,0 +1,17 @@
+Check TOOL's setup and print the next step for every problem.
+
+Usage:
+    TOOL SCOPE doctor [--json]
+    --json      print the report as JSON
+SCOPELINE
+    -h, --help  show this help
+
+Notes:
+    1. Changes nothing and uses no network. TOOL setup offers to fix what it can.
+    2. Exit status: 0 when no check fails, 1 otherwise.
+
+Example:
+    TOOL doctor
+
+See also:
+    TOOL setup

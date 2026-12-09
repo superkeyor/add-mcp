@@ -4,7 +4,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/superkeyor/add-mcp/register"
+	"github.com/superkeyor/mcpkit/register"
 	"os"
 )
 

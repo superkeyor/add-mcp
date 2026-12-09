@@ -11,9 +11,9 @@ import sys
 from urllib.request import urlopen
 
 from . import RegistrationError
-from .files import atomic_write, change, entry, install, read, server_keys, supported, parse_jsonc
+from .files import atomic_write, change, drop, entry, install, read, remove as uninstall, server_keys, supported, parse_jsonc
 
-SOURCE = "https://raw.githubusercontent.com/superkeyor/add-mcp/main/"
+SOURCE = "https://raw.githubusercontent.com/superkeyor/mcpkit/main/"
 PLATFORMS = {"Darwin": "darwin", "Linux": "linux", "Windows": "windows"}
 LIMIT = 2 * 1024 * 1024
 OVERRIDES = {"CODEX_HOME", "GROK_HOME", "HERMES_HOME", "KIMI_CODE_HOME", "COPILOT_HOME"}
@@ -65,7 +65,7 @@ def clients(bundle, offline, system):
         cache_root = home / "Library" / "Caches"
     else:
         cache_root = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache")
-    cache = cache_root / "add-mcp" / "clients-v1.json"
+    cache = cache_root / "mcpkit" / "clients-v1.json"
     if not offline:
         print("Checking GitHub for an updated list of supported apps…", file=sys.stderr)
         try:
@@ -159,10 +159,31 @@ def manual(server, launch, client=None, path=None):
     print(change(raw, client, server, launch)[1].rstrip())
 
 
+def discover(bundle, offline, system):
+    """The platform's catalog, each supported client's config path, and the detected ones."""
+    entries = clients(bundle, offline, system)
+    extensions_dir = Path.home() / ".vscode" / "extensions"
+    extensions = [p.name.lower() for p in extensions_dir.iterdir()] if extensions_dir.is_dir() else []
+    paths, found = {}, {}
+    for name, client in sorted(entries.items()):
+        if supported(client):
+            try:
+                path = destination(client, system)
+                paths[name] = path
+                signals = detected(client, path, extensions, system)
+            except (OSError, RegistrationError, ValueError):
+                paths.pop(name, None)
+                continue
+            if signals:
+                found[name] = signals
+    return entries, paths, found
+
+
 def status_text(state):
     if state.startswith("different "):
         return f"Already registered — {state}"
-    return {"configured": "Already configured", "added": "added and verified"}.get(state, state)
+    return {"configured": "Already configured", "added": "added and verified",
+            "removed": "removed and verified", "absent": "Not registered"}.get(state, state)
 
 
 def prompt(text):
@@ -192,21 +213,7 @@ def add(server, launch, args, bundle):
     if (options.preview and not options.clients) or system is None:
         manual(server, launch)
         return 0
-    entries = clients(bundle, options.offline, system)
-    extensions_dir = Path.home() / ".vscode" / "extensions"
-    extensions = [p.name.lower() for p in extensions_dir.iterdir()] if extensions_dir.is_dir() else []
-    paths, found = {}, {}
-    for name, client in sorted(entries.items()):
-        if supported(client):
-            try:
-                path = destination(client, system)
-                paths[name] = path
-                signals = detected(client, path, extensions, system)
-            except (OSError, RegistrationError, ValueError):
-                paths.pop(name, None)
-                continue
-            if signals:
-                found[name] = signals
+    entries, paths, found = discover(bundle, options.offline, system)
     guided = not (options.clients or options.preview or options.list or options.all)
     if guided or options.list:
         print("Detected apps")
@@ -272,3 +279,129 @@ def add(server, launch, args, bundle):
             print(f"{name}: {exc}", file=sys.stderr)
             failed = True
     return int(failed)
+
+
+REMOVE_NOTES = """Notes:
+    1. With no CLIENT, choose from the apps where SERVER is registered.
+    2. Only the SERVER entry is removed; other servers, settings and comments in the file stay.
+    3. An app where SERVER is not registered is reported and left alone, so a second run changes nothing.
+    4. The entry is removed by name, also when it launches a different SERVER build.
+
+Example:
+    SERVER mcp remove cursor codex
+"""
+
+
+def remove(server, args, bundle):
+    parser = argparse.ArgumentParser(
+        prog=f"{server} mcp remove", description="Remove this MCP server from your apps.",
+        epilog=REMOVE_NOTES.replace("SERVER", server), formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("clients", metavar="CLIENT", nargs="*", help="client names. Omit to choose from a list")
+    parser.add_argument("--all", action="store_true", help="remove it from every app where it is registered")
+    parser.add_argument("--dry-run", action="store_true", help="show what would be removed, without writing")
+    parser.add_argument("--offline", action="store_true", help="use a cached or bundled list of apps (no network)")
+    try:
+        options = parser.parse_intermixed_args(["--help"] if args == ["help"] else args)
+        if options.clients and options.all:
+            parser.error("choose explicit clients or --all")
+    except SystemExit as exc:
+        return exc.code
+    if not SAFE_ID.fullmatch(server):
+        raise RegistrationError("invalid server name")
+    system = PLATFORMS.get(platform.system())
+    if system is None:
+        raise RegistrationError("unsupported platform; remove the entry by hand")
+    entries, paths, _ = discover(bundle, options.offline, system)
+
+    def has_entry(name):
+        try:
+            return drop(read(paths[name]).decode("utf-8-sig"), entries[name], server)[0] == "removed"
+        except (OSError, RegistrationError, ValueError):
+            return False
+
+    present = [name for name in sorted(paths) if has_entry(name)]
+    names = options.clients
+    if options.all:
+        names = present
+        if not names:
+            print(f"{server} is not registered in any supported app.")
+            return 0
+    elif not names:
+        print(f"Apps where {server} is registered")
+        if not present:
+            print("  None.")
+            return 0
+        for index, name in enumerate(present, 1):
+            print(f"  {index}. {name}\n     {paths[name]}")
+        selection = prompt("\nChoose numbers, all, or Enter to cancel: ")
+        if not selection:
+            return 0
+        if selection == "all":
+            names = present
+        else:
+            try:
+                choices = [int(n) for n in selection.replace(",", " ").split()]
+                if not choices or any(n < 1 or n > len(present) for n in choices):
+                    raise ValueError
+                names = [present[n - 1] for n in choices]
+            except ValueError:
+                raise RegistrationError("choose numbers from the displayed list") from None
+    seen, failed = set(), False
+    for name in names:
+        path = paths.get(name)
+        if path is None:
+            hint = "manual setup; remove the entry by hand" if name in entries else f"unknown client; see {server} mcp add --list"
+            print(f"{name}: {hint}", file=sys.stderr)
+            failed = True
+            continue
+        try:
+            target = path.resolve(strict=path.is_symlink())
+            if target in seen:
+                continue
+            seen.add(target)
+            if options.dry_run:
+                state = "would be removed" if has_entry(name) else "absent"
+            else:
+                state = uninstall(path, entries[name], server)
+            print(f"{name}: {status_text(state)} ({path})")
+        except (OSError, ValueError, RegistrationError) as exc:
+            print(f"{name}: {exc}", file=sys.stderr)
+            failed = True
+    return int(failed)
+
+
+def lookup(server, launch, bundle, offline=True):
+    """Every supported client with the state of server's entry, changing nothing.
+
+    state is available, configured, unreadable, or "different ..." when an entry with
+    this name launches something else; detected says what shows the app is installed.
+    """
+    system = PLATFORMS.get(platform.system())
+    if system is None:
+        return []
+    entries, paths, found = discover(bundle, offline, system)
+    result = []
+    for name in sorted(paths):
+        try:
+            state, _ = change(read(paths[name]).decode("utf-8-sig"), entries[name], server, launch)
+            state = "available" if state == "added" else state
+        except (OSError, RegistrationError, ValueError):
+            state = "unreadable"
+        result.append({"id": name, "path": str(paths[name]), "detected": found.get(name, ""), "state": state})
+    return result
+
+
+def registered(server, bundle, offline=True):
+    """The supported clients with an entry named server, whatever it launches."""
+    system = PLATFORMS.get(platform.system())
+    if system is None:
+        return []
+    entries, paths, found = discover(bundle, offline, system)
+    result = []
+    for name in sorted(paths):
+        try:
+            if drop(read(paths[name]).decode("utf-8-sig"), entries[name], server)[0] == "removed":
+                result.append({"id": name, "path": str(paths[name]), "detected": found.get(name, ""), "state": "registered"})
+        except (OSError, RegistrationError, ValueError):
+            continue
+    return result

@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const source = "https://raw.githubusercontent.com/superkeyor/add-mcp/main/"
+const source = "https://raw.githubusercontent.com/superkeyor/mcpkit/main/"
 const limit = 2 << 20
 
 type client struct {
@@ -109,7 +109,7 @@ func latest(ctx context.Context) ([]byte, error) {
 }
 func load(ctx context.Context, bundle []byte, offline bool, notice io.Writer) (catalog, error) {
 	dir, cacheErr := os.UserCacheDir()
-	cache := filepath.Join(dir, "add-mcp", "clients-v1.json")
+	cache := filepath.Join(dir, "mcpkit", "clients-v1.json")
 	if !offline {
 		fmt.Fprintln(notice, "Checking GitHub for an updated list of supported apps…")
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)

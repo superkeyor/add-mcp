@@ -14,6 +14,7 @@ MAX_CONFIG = 16 * 1024 * 1024
 JSON_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/')
 JSON_SPACE = re.compile(r"[ \t\r\n]*")
 FORMATS = {"json": {".json", ".jsonc"}, "toml": {".toml"}, "yaml-1.1": {".yaml"}}
+DELETE = object()   # patch value that removes the member instead of setting it
 
 
 def supported(client):
@@ -53,18 +54,22 @@ def parse_jsonc(raw):
         if masked[start] != "{":
             raise ValueError("expected an object")
         pos = space(start + 1)
-        any_key = False
+        any_key, previous_end = False, None
         while masked[pos] != "}":
             name, end = decoder.raw_decode(masked, pos)
             value_start = space(space(end) + 1)
             if name == keys[0]:
+                if len(keys) == 1 and value is DELETE:
+                    return delete(pos, value_start, previous_end)
                 return patch(value_start, keys[1:], value)
             _, end = decoder.raw_decode(masked, value_start)
-            any_key = True
+            any_key, previous_end = True, end
             pos = space(end)
             if masked[pos] != ",":
                 break
             pos = space(pos + 1)
+        if value is DELETE:
+            return raw
         # Insert before the first existing member so its trailing comma and comments survive.
         new = value
         for key in reversed(keys):
@@ -72,6 +77,26 @@ def parse_jsonc(raw):
         first = space(start + 1)
         separator = "," if any_key else ""
         return raw[:first] + json.dumps(new)[1:-1] + separator + raw[first:]
+
+    def delete(key_start, value_start, previous_end):
+        _, end = decoder.raw_decode(masked, value_start)
+        after = space(end)
+        if masked[after] == ",":
+            # A member follows: drop this one, its comma and the blank space up to the next.
+            rest = re.match(r"[ \t\r\n]*", raw[after + 1:]).end()
+            return raw[:key_start] + raw[after + 1 + rest:]
+        if previous_end is not None:
+            # The last member: drop it with the separator after the previous one.
+            return raw[:previous_end] + raw[end:]
+        # The only member, with its trailing comma if any, and the line break and indent before it.
+        if raw[after] == ",":
+            end = after + 1
+        head = raw[:key_start].rstrip(" \t")
+        if head.endswith("\n"):
+            head = head[:-1].removesuffix("\r")
+        else:
+            head = raw[:key_start]
+        return head + raw[end:]
 
     original = decoder.decode(masked.strip())
     return original, patch
@@ -177,6 +202,52 @@ def change(raw, client, server, launch, replace=False):
         raise RegistrationError(f"Couldn’t read or edit {client['format']} configuration. Use --print for manual setup.") from exc
 
 
+def drop(raw, client, server):
+    """Remove server's entry: ("absent", None) when there is none, else ("removed", new text)."""
+    try:
+        format_ = client["format"]
+        if not raw.strip():
+            return "absent", None
+        if format_ == "json":
+            doc, patch = parse_jsonc(raw)
+        elif format_ == "toml":
+            import tomlkit
+            doc = tomlkit.parse(raw)
+        else:
+            from ruamel.yaml import YAML
+            yaml = YAML(typ="rt", pure=True)
+            yaml.preserve_quotes = True
+            yaml.version = (1, 1)
+            doc = yaml.load(raw)
+            if doc is None:
+                return "absent", None
+        key = client["key"]
+        group = doc.get(key, {})
+        if not isinstance(group, dict):
+            raise ValueError("expected a server map")
+        # OpenCode may also keep the entry in its native nested map.
+        native = group.get("servers") if client.get("resolver") == "opencode" else None
+        places = [[key]] if server in group else []
+        if isinstance(native, dict) and server in native:
+            places.append([key, "servers"])
+        if not places:
+            return "absent", None
+        if format_ == "json":
+            for keys in places:
+                raw = patch(0, keys + [server], DELETE)
+                doc, patch = parse_jsonc(raw)
+            return "removed", raw
+        del group[server]
+        if format_ == "toml":
+            return "removed", tomlkit.dumps(doc)
+        output = io.StringIO()
+        yaml.dump(doc, output)
+        return "removed", output.getvalue()
+    except Exception as exc:
+        # Parser diagnostics can include existing configuration values.
+        raise RegistrationError(f"Couldn’t read or edit {client['format']} configuration. Remove the {server} entry by hand.") from exc
+
+
 def read(path):
     if not path.exists():
         return b""
@@ -207,24 +278,40 @@ def atomic_write(path, data, mode=0o600):
 def install(path, client, server, launch, confirm):
     path = path.resolve(strict=path.is_symlink())
     original = read(path)
-    bom = b"\xef\xbb\xbf" if original.startswith(b"\xef\xbb\xbf") else b""
     text = original.decode("utf-8-sig")
     status, output = change(text, client, server, launch)
     if status.startswith("different ") and confirm(status):
         status, output = change(text, client, server, launch, replace=True)
     if output is not None:
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        lock = path.with_name(path.name + ".add-mcp.lock")
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        try:
-            if read(path) != original:
-                raise RegistrationError("config changed during setup. Retry.")
-            mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o600
-            atomic_write(path, bom + output.encode(), mode)
-            saved, _ = change(read(path).decode("utf-8-sig"), client, server, launch)
-            if saved != "configured":
-                raise RegistrationError("couldn’t verify the saved entry")
-        finally:
-            os.close(fd)
-            lock.unlink()
+        rewrite(path, original, output, lambda saved: change(saved, client, server, launch)[0] == "configured")
     return status
+
+
+def remove(path, client, server):
+    """Remove server's entry from the config at path; a missing file is left missing."""
+    if not path.exists():
+        return "absent"
+    path = path.resolve(strict=True)
+    original = read(path)
+    status, output = drop(original.decode("utf-8-sig"), client, server)
+    if output is not None:
+        rewrite(path, original, output, lambda saved: drop(saved, client, server)[0] == "absent")
+    return status
+
+
+def rewrite(path, original, output, verify):
+    """Write output under a lock if the file still holds original, keeping a BOM, then verify it."""
+    bom = b"\xef\xbb\xbf" if original.startswith(b"\xef\xbb\xbf") else b""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    lock = path.with_name(path.name + ".mcpkit.lock")
+    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        if read(path) != original:
+            raise RegistrationError("config changed during setup. Retry.")
+        mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o600
+        atomic_write(path, bom + output.encode(), mode)
+        if not verify(read(path).decode("utf-8-sig")):
+            raise RegistrationError("couldn’t verify the saved entry")
+    finally:
+        os.close(fd)
+        lock.unlink()

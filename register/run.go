@@ -46,6 +46,14 @@ func statusText(state string) string {
 		return "Already configured"
 	case "added":
 		return "added and verified"
+	case "available":
+		return "Available"
+	case "unreadable":
+		return "Couldn’t read configuration"
+	case "removed":
+		return "removed and verified"
+	case "absent":
+		return "Not registered"
 	default:
 		if strings.HasPrefix(state, "different ") {
 			return "Already registered — " + state
@@ -159,35 +167,11 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 	if printOnly && len(names) == 0 {
 		return printEntry(out, notice, target{}, s)
 	}
-	cat, err := load(ctx, bundle, offline, notice)
+	found, err := discover(ctx, bundle, offline, notice)
 	if err != nil {
 		return err
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
-	}
-	exts, _ := os.ReadDir(filepath.Join(home, ".vscode", "extensions"))
-	targets := map[string]target{}
-	var detected, others []string
-	for _, id := range sortedKeys(cat.Platforms[runtime.GOOS]) {
-		c := cat.Platforms[runtime.GOOS][id]
-		t := target{id: id, c: c}
-		if supported(c) {
-			t.path, err = destination(home, c)
-			if err != nil {
-				t.c.Review = err.Error()
-			} else {
-				t.detected = detect(home, t.path, c, exts)
-			}
-		}
-		targets[id] = t
-		if t.detected != "" {
-			detected = append(detected, id)
-		} else if supported(t.c) {
-			others = append(others, id)
-		}
-	}
+	targets, detected, others := found.targets, found.detected, found.others
 	reader := bufio.NewReader(in)
 	guided := !list && !all && !printOnly && len(names) == 0
 	if list || guided {
@@ -197,17 +181,7 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		}
 		for i, id := range detected {
 			t := targets[id]
-			status := "Available"
-			if b, _, e := readConfig(t.path); e == nil {
-				if ed, e := plan(b, t.c, s, false); e != nil {
-					status = "Couldn’t read configuration"
-				} else if ed.status != "ready" {
-					status = ed.status
-				}
-			} else {
-				status = "Couldn’t read configuration"
-			}
-			fmt.Fprintf(out, "  %d. %s (%s)\n", i+1, id, statusText(status))
+			fmt.Fprintf(out, "  %d. %s (%s)\n", i+1, id, statusText(stateOf(t, s)))
 			fmt.Fprintf(out, "     %s\n", t.path)
 			fmt.Fprintf(out, "     Detected by %s\n", t.detected)
 		}
@@ -296,4 +270,59 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// apps is the catalog for this platform with each supported client's config path.
+type apps struct {
+	targets          map[string]target
+	detected, others []string // supported clients found on this computer, and the rest
+}
+
+func discover(ctx context.Context, bundle []byte, offline bool, notice io.Writer) (apps, error) {
+	cat, err := load(ctx, bundle, offline, notice)
+	if err != nil {
+		return apps{}, err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return apps{}, err
+	}
+	exts, _ := os.ReadDir(filepath.Join(home, ".vscode", "extensions"))
+	found := apps{targets: map[string]target{}}
+	for _, id := range sortedKeys(cat.Platforms[runtime.GOOS]) {
+		c := cat.Platforms[runtime.GOOS][id]
+		t := target{id: id, c: c}
+		if supported(c) {
+			t.path, err = destination(home, c)
+			if err != nil {
+				t.c.Review = err.Error()
+			} else {
+				t.detected = detect(home, t.path, c, exts)
+			}
+		}
+		found.targets[id] = t
+		if t.detected != "" {
+			found.detected = append(found.detected, id)
+		} else if supported(t.c) {
+			found.others = append(found.others, id)
+		}
+	}
+	return found, nil
+}
+
+// stateOf reads a client's config without changing it: available, configured,
+// unreadable, or a "different ..." state when an entry with this name launches something else.
+func stateOf(t target, s server) string {
+	b, _, err := readConfig(t.path)
+	if err != nil {
+		return "unreadable"
+	}
+	ed, err := plan(b, t.c, s, false)
+	switch {
+	case err != nil:
+		return "unreadable"
+	case ed.status == "ready":
+		return "available"
+	}
+	return ed.status
 }

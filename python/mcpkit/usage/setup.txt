@@ -1,0 +1,25 @@
+Check TOOL's setup, offer to fix each problem, check again, and summarize.
+
+Usage:
+    TOOL setup [CLIENT ...] [options]
+    CLIENT      register in these apps (default: every detected app; see TOOL mcp add --list)
+    --dry-run   show the checks and the fixes setup would make, without changing anything
+    -y, --yes   make every fix without asking
+    --json      print the final report as JSON
+    --no-mcp    skip MCP registration
+    --offline   use a cached or bundled list of apps (no network)
+    -h, --help  show this help
+
+Notes:
+    1. The checks are TOOL doctor's. A fix runs only after you agree, or with --yes.
+    2. A step only you can do, such as granting a permission, is listed with where to do it.
+    3. Exit status: 0 all checks pass, 1 a fix failed, 3 something still needs you.
+    4. A second run changes nothing that already passes.
+    5. An existing TOOL entry that launches something else is kept: TOOL mcp add CLIENT shows it and asks.
+    6. Questions and fix progress go to stderr, the report to stdout.
+
+Example:
+    TOOL setup --dry-run
+
+See also:
+    TOOL doctor, TOOL mcp add, TOOL mcp remove
