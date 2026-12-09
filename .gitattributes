@@ -1,0 +1,2 @@
+# Help texts are embedded byte for byte (Go) and matched by line: keep LF on every OS.
+python/mcpkit/usage/*.txt text eol=lf
