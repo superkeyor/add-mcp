@@ -206,3 +206,18 @@ func TestDoctorHelpHasNoScope(t *testing.T) {
 		t.Fatal(code, out.String())
 	}
 }
+
+func TestInvokeNamesTheCommand(t *testing.T) {
+	_, tool, _ := fixture(t)
+	tool.Name, tool.Invoke = "demo-dev", "demo -p dev"
+	var out bytes.Buffer
+	tool.Doctor(context.Background(), nil, &out, io.Discard)
+	if !strings.Contains(out.String(), "Register demo-dev in cursor") || !strings.Contains(out.String(), "demo -p dev setup can fix") {
+		t.Fatal(out.String())
+	}
+	out.Reset()
+	tool.Setup(context.Background(), []string{"-h"}, strings.NewReader(""), &out, io.Discard)
+	if !strings.Contains(out.String(), "    demo -p dev setup [CLIENT ...]") {
+		t.Fatal(out.String())
+	}
+}

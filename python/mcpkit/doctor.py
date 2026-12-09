@@ -63,8 +63,9 @@ class Tool:
     checks(scope) returns the tool's own checks; scope is None or what the caller passed to doctor.
     """
 
-    def __init__(self, name, launch, checks=None, catalog=None, scope_help=None):
+    def __init__(self, name, launch, checks=None, catalog=None, scope_help=None, invoke=None):
         self.name, self.launch = name, list(launch)
+        self.invoke = invoke or name        # how users run the tool, in help and hints
         self.own = checks
         self.catalog = Path(catalog or CATALOG)
         self.scope_help = scope_help
@@ -96,10 +97,10 @@ class Tool:
         json_out = False
         for a in args:
             if a in ("-h", "--help", "help"):
-                print(usage("doctor", self.name, self.scope_help), end="", file=out)
+                print(usage("doctor", self.invoke, self.scope_help), end="", file=out)
                 return EXIT_OK
             if a != "--json":
-                print(f"{self.name}: unknown argument {a!r}; see {self.name} doctor --help", file=err)
+                print(f"{self.name}: unknown argument {a!r}; see {self.invoke} doctor --help", file=err)
                 return EXIT_USAGE
             json_out = True
         report, checks = self._report(scope, err)
@@ -113,7 +114,7 @@ class Tool:
         clients = []
         for a in args:
             if a in ("-h", "--help", "help"):
-                print(usage("setup", self.name), end="", file=out)
+                print(usage("setup", self.invoke), end="", file=out)
                 return EXIT_OK
             if a == "-y":
                 a = "--yes"
@@ -122,7 +123,7 @@ class Tool:
             elif not a.startswith("-"):
                 clients.append(a)
             else:
-                print(f"{self.name}: unknown argument {a!r}; see {self.name} setup --help", file=err)
+                print(f"{self.name}: unknown argument {a!r}; see {self.invoke} setup --help", file=err)
                 return EXIT_USAGE
         if flags["--no-mcp"] and clients:
             print(f"{self.name}: choose CLIENT or --no-mcp", file=err)
@@ -163,20 +164,20 @@ class Tool:
     def registration(self, clients, offline):
         """Check the entry in the given apps, or every detected one, and offer to add the missing ones.
         Entries that launch something else are reported, never replaced here."""
-        name = self.name
+        name, invoke = self.name, self.invoke
         check = Check("MCP registration", OK)
         try:
             apps = lookup(name, self.launch, self.catalog, offline)
         except Exception as exc:            # an unreadable catalog leaves manual setup
             check.status, check.detail = FAIL, str(exc)
-            check.hint = f"{name} mcp add --print shows the entry to add by hand"
+            check.hint = f"{invoke} mcp add --print shows the entry to add by hand"
             return check
         by_id = {a["id"]: a for a in apps}
         want = [a for a in apps if a["detected"]] if not clients else [by_id[c] for c in clients if c in by_id]
         unknown = [c for c in clients if c not in by_id]
         if not want and not unknown:
             check.status, check.detail = WARN, "no supported app detected"
-            check.hint = f"{name} mcp add --list shows the supported apps; {name} mcp add --print the entry to add by hand"
+            check.hint = f"{invoke} mcp add --list shows the supported apps; {invoke} mcp add --print the entry to add by hand"
             return check
         groups = {"configured": [], "missing": [], "different": [], "unreadable": []}
         hints = []
@@ -187,12 +188,12 @@ class Tool:
                 groups["missing"].append(a["id"])
             elif a["state"].startswith("different "):
                 groups["different"].append(a["id"])
-                hints.append(f"{name} mcp add {a['id']} shows the existing entry ({a['state']}) and asks before replacing it")
+                hints.append(f"{invoke} mcp add {a['id']} shows the existing entry ({a['state']}) and asks before replacing it")
             else:
                 groups["unreadable"].append(a["id"])
                 hints.append(f"fix or check {a['path']}, then run setup again")
         if unknown:
-            hints.append(f"{name} mcp add --list shows the app names")
+            hints.append(f"{invoke} mcp add --list shows the app names")
         parts = [f"{label} {', '.join(ids)}" for label, ids in (
             ("registered in", groups["configured"]), ("not registered in", groups["missing"]),
             ("different entry in", groups["different"]), ("can't read the config of", groups["unreadable"]),
@@ -233,7 +234,7 @@ class Tool:
             for item in report.get(key, []):
                 print(f"{label}: {item}", file=out)
         if not setup and fixable:
-            print(f"\n{self.name} setup can fix {fixable} of these.", file=out)
+            print(f"\n{self.invoke} setup can fix {fixable} of these.", file=out)
         elif setup and planned:
             print(f"\nDry run: {len(planned)} fix(es) planned, nothing changed.", file=out)
         elif setup:

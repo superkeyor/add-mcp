@@ -115,6 +115,13 @@ class DoctorTest(unittest.TestCase):
                      "demo setup can fix 2"):
             self.assertIn(want, text)
 
+    def test_invoke_names_the_command(self):
+        self.tool.name, self.tool.invoke = "demo-dev", "demo -p dev"
+        out = io.StringIO()
+        self.tool.doctor([], None, out, io.StringIO())
+        self.assertIn("Register demo-dev in cursor", out.getvalue())
+        self.assertIn("demo -p dev setup can fix", out.getvalue())
+
     def test_no_app_detected(self):
         (self.home / ".cursor").rmdir()
         check = self.tool.registration([], True)

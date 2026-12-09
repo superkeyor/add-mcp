@@ -52,7 +52,8 @@ type Checks func(ctx context.Context) []Check
 
 // Tool describes the server the commands set up.
 type Tool struct {
-	Name    string   // server name and command name, e.g. peek
+	Name    string   // server name in client configs, e.g. peek or wbs-dev
+	Invoke  string   // how users run the tool, in help and hints, e.g. "wbs -p dev"; empty means Name
 	Command string   // executable that clients launch
 	Launch  []string // its arguments, e.g. ["mcp"]
 	Catalog []byte   // clients.json; nil uses mcpkit.Catalog
@@ -126,6 +127,13 @@ func (t Tool) checks(opt options, notice io.Writer) Checks {
 	}
 }
 
+func (t Tool) invoke() string {
+	if t.Invoke != "" {
+		return t.Invoke
+	}
+	return t.Name
+}
+
 // Report runs the doctor checks without printing, for a tool's MCP doctor tool.
 func (t Tool) Report(ctx context.Context, notice io.Writer) Report {
 	rep := Report{Checks: t.checks(options{offline: true}, notice)(ctx), Exit: ExitOK}
@@ -139,7 +147,7 @@ func (t Tool) Report(ctx context.Context, notice io.Writer) Report {
 
 // Doctor runs "TOOL doctor ARGS" and returns its exit status.
 func (t Tool) Doctor(ctx context.Context, args []string, out, errw io.Writer) int {
-	opt, done, code := parse(t.Name, args, true, out, errw)
+	opt, done, code := parse(t.invoke(), args, true, out, errw)
 	if done {
 		return code
 	}
@@ -151,7 +159,7 @@ func (t Tool) Doctor(ctx context.Context, args []string, out, errw io.Writer) in
 // Setup runs "TOOL setup ARGS" and returns its exit status. Questions go to errw
 // and are answered from in; an empty line accepts, end of input declines.
 func (t Tool) Setup(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) int {
-	opt, done, code := parse(t.Name, args, false, out, errw)
+	opt, done, code := parse(t.invoke(), args, false, out, errw)
 	if done {
 		return code
 	}
@@ -260,7 +268,7 @@ func (t Tool) print(w io.Writer, rep Report, asJSON, setup bool) {
 	}
 	switch {
 	case !setup && fixable > 0:
-		fmt.Fprintf(w, "\n%s setup can fix %d of these.\n", t.Name, fixable)
+		fmt.Fprintf(w, "\n%s setup can fix %d of these.\n", t.invoke(), fixable)
 	case setup && len(rep.Planned) > 0:
 		fmt.Fprintf(w, "\nDry run: %d fix(es) planned, nothing changed.\n", len(rep.Planned))
 	case setup:
