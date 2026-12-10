@@ -6,7 +6,7 @@ Starting points for local stdio MCP tools in Go, Python and Rust. `new.sh` copie
 template/new.sh rust notes ~/Dropbox/Apps/AI/mcp/notes     # see template/new.sh --help
 ```
 
-desk (Rust), wbs (Go) and vba (Python) follow the same layout, so a tool reads the same whichever template it came from. `scripts/check.sh` builds and tests a project made from each template.
+For an existing project, keep using its checked-in build script. desk (Rust), wbs (Go) and vba (Python) share template conventions and have project-specific release behavior. To adopt a generated script, render it to a temporary file and compare it with the project script before replacing anything. `scripts/check.sh` builds and tests a project made from each template.
 
 ## What every tool has
 

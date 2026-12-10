@@ -10,3 +10,4 @@ mcptemplate: SUMMARY. A command line and an MCP server (`mcptemplate mcp`) over 
 - The agent guide is `mcptemplate/guide.md` (mcpkit's guide format; inside the package so it ships in the wheel). Update it when commands or rules change; its first paragraph is the MCP instructions, so keep it short.
 - Help texts: one-line description, Usage with aligned flags (`-h, --help` last), numbered Notes, Example.
 - Release with `./build.sh` (see `./build.sh --help`): it builds the wheel and publishes it to PyPI.
+- Before changing the generated `build.sh`, follow the [mcpkit refresh instructions](https://github.com/superkeyor/mcpkit/blob/main/template/README.md#refreshing-buildsh).
