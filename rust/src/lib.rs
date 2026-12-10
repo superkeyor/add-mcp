@@ -5,6 +5,7 @@
 //! `register` installs or removes a server's entry in client configs; `setup` runs a
 //! tool's checks plus MCP registration and offers fixes. Both use [`CATALOG`] offline.
 
+pub mod guide;
 pub mod register;
 pub mod setup;
 

@@ -192,6 +192,63 @@ impl Tool {
         list
     }
 
+    /// Runs the commands every tool shares when args name one of them: doctor, setup,
+    /// mcp add and mcp remove, and their help (`help doctor` is `doctor --help`, `help mcp
+    /// add` is `mcp add --help`). Returns the exit status, or None for any other args,
+    /// which the tool handles itself; `mcp` alone, which serves MCP, is the tool's own.
+    pub fn handle(
+        &self,
+        args: &[String],
+        input: &mut dyn BufRead,
+        out: &mut dyn Write,
+        errw: &mut dyn Write,
+    ) -> Option<i32> {
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let owned;
+        let args: &[String] = match words.as_slice() {
+            ["help", cmd @ ("doctor" | "setup")] => {
+                owned = vec![cmd.to_string(), "--help".to_string()];
+                &owned
+            }
+            ["help", "mcp", cmd @ ("add" | "remove")] => {
+                owned = vec!["mcp".to_string(), cmd.to_string(), "--help".to_string()];
+                &owned
+            }
+            ["help", _, ..] => return None,
+            _ => args,
+        };
+        match args.first().map(String::as_str) {
+            Some("doctor") => return Some(self.doctor(&args[1..], out, errw)),
+            Some("setup") => return Some(self.setup(&args[1..], input, out, errw)),
+            _ => {}
+        }
+        let sub = match args {
+            [mcp, sub, ..] if mcp == "mcp" && (sub == "add" || sub == "remove") => sub.as_str(),
+            _ => return None,
+        };
+        let result = if sub == "add" {
+            crate::register::run(
+                &self.name,
+                &self.command,
+                &self.launch,
+                &args[2..],
+                self.catalog(),
+                input,
+                out,
+                errw,
+            )
+        } else {
+            crate::register::remove(&self.name, &args[2..], self.catalog(), input, out, errw)
+        };
+        match result {
+            Ok(()) => Some(EXIT_OK),
+            Err(e) => {
+                let _ = writeln!(errw, "{}: {e}", self.invoke());
+                Some(EXIT_FAILED)
+            }
+        }
+    }
+
     /// The doctor checks without printing, for a tool's MCP doctor tool.
     pub fn report(&self, notice: &mut dyn Write) -> Report {
         let opt = Options {
@@ -472,6 +529,56 @@ mod tests {
 
     fn args(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| s.to_string()).collect()
+    }
+
+    fn handled(tool: &Tool, a: &[&str]) -> (Option<i32>, String, String) {
+        let (mut out, mut errw) = (Vec::new(), Vec::new());
+        let code = tool.handle(&args(a), &mut &b""[..], &mut out, &mut errw);
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(errw).unwrap(),
+        )
+    }
+
+    #[test]
+    fn handle_shared_commands() {
+        let (home, _g) = fixture();
+        std::fs::create_dir(home.path().join(".cursor")).unwrap();
+        let tool = Tool::new("demo", "/opt/demo", &["mcp"]);
+        for a in [
+            &[][..],
+            &["mcp"],
+            &["help"],
+            &["help", "run"],
+            &["run", "doctor"],
+            &["help", "mcp"],
+            &["help", "doctor", "x"],
+        ] {
+            assert_eq!(handled(&tool, a).0, None, "{a:?}");
+        }
+        for (a, want) in [
+            (&["help", "doctor"][..], "demo doctor"),
+            (&["setup", "--help"], "demo setup"),
+            (&["help", "mcp", "add"], "Set up this MCP server"),
+            (&["help", "mcp", "remove"], "Remove this MCP server"),
+        ] {
+            let (code, out, _) = handled(&tool, a);
+            assert!(code == Some(EXIT_OK) && out.contains(want), "{a:?}: {out}");
+        }
+        let (code, _, errw) = handled(&tool, &["mcp", "add", "cursor", "--offline"]);
+        assert_eq!(code, Some(EXIT_OK), "{errw}");
+        let config = std::fs::read_to_string(home.path().join(".cursor/mcp.json")).unwrap();
+        assert!(config.contains("\"demo\""), "{config}");
+        assert_eq!(
+            handled(&tool, &["mcp", "remove", "cursor", "--offline"]).0,
+            Some(EXIT_OK)
+        );
+        let (code, _, errw) = handled(&tool, &["mcp", "add", "--bogus"]);
+        assert!(
+            code == Some(EXIT_FAILED) && errw.starts_with("demo: "),
+            "{errw}"
+        );
     }
 
     #[test]

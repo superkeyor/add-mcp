@@ -10,7 +10,8 @@ from pathlib import Path
 import sys
 from typing import Any, Callable
 
-from .cli import add, lookup
+from . import RegistrationError
+from .cli import add, lookup, remove
 
 OK, WARN, FAIL, INFO = "ok", "warn", "fail", "info"
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_REMAINING = 0, 1, 2, 3
@@ -83,6 +84,35 @@ class Tool:
                 state["offline"] = True
             return result
         return run
+
+    def handle(self, args, stdin=None, out=None, err=None):
+        """Run the commands every tool shares when args name one: doctor, setup, mcp add and mcp remove,
+        and their help (help doctor is doctor --help, help mcp add is mcp add --help). Returns the exit
+        status, or None for any other args, which the tool handles itself; mcp alone, which serves MCP,
+        is the tool's own. A doctor that takes a scope, such as vba's APP, is the tool's to parse first."""
+        stdin, out, err = stdin or sys.stdin, out or sys.stdout, err or sys.stderr
+        args = list(args)
+        if args[:1] == ["help"] and len(args) > 1:
+            if args[1:] in (["doctor"], ["setup"]):
+                args = [args[1], "--help"]
+            elif args[1:] in (["mcp", "add"], ["mcp", "remove"]):
+                args = ["mcp", args[2], "--help"]
+            else:
+                return None
+        if args[:1] == ["doctor"]:
+            return self.doctor(args[1:], out=out, err=err)
+        if args[:1] == ["setup"]:
+            return self.setup(args[1:], stdin, out, err)
+        if args[:2] in (["mcp", "add"], ["mcp", "remove"]):
+            try:
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), _stdin(stdin):
+                    if args[1] == "add":
+                        return add(self.name, self.launch, args[2:], self.catalog)
+                    return remove(self.name, args[2:], self.catalog)
+            except RegistrationError as exc:
+                print(f"{self.invoke}: {exc}", file=err)
+                return EXIT_FAILED
+        return None
 
     def report(self, scope=None, notice=None):
         """The doctor report as JSON-ready data, without printing: for a tool's MCP doctor tool."""
@@ -243,6 +273,16 @@ class Tool:
             print(f"\nDry run: {len(planned)} fix(es) planned, nothing changed.", file=out)
         elif setup:
             print(f"\n{passed} passed, {len(report.get('fixed', []))} fixed, {needs} need(s) you.", file=out)
+
+
+@contextlib.contextmanager
+def _stdin(stream):
+    """Questions of mcp add and mcp remove read sys.stdin: point it at the caller's stream meanwhile."""
+    saved, sys.stdin = sys.stdin, stream
+    try:
+        yield
+    finally:
+        sys.stdin = saved
 
 
 def ask(stdin, err, action):
