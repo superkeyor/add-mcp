@@ -21,7 +21,7 @@ Notes:
     3. Needs gofmt (Go) or rustfmt (Rust) to format the renamed code.
     4. Then: replace SUMMARY in the guide, README.md and help; replace the sample hello command; read AGENTS.md.
     5. template/README.md lists what every tool built from a template has.
-    6. Rust projects download .gitignore from superkeyor/dockerapp using curl.
+    6. Generating build.sh needs Python 3 and curl to fetch the dockerapp template. Rust also fetches its .gitignore.
 
 Example:
     template/new.sh rust notes ~/Dropbox/Apps/AI/mcp/notes
@@ -42,7 +42,7 @@ lang="${pos[0]}" name="${pos[1]}" dest="${pos[2]:-./${pos[1]}}"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(dirname "$here")"
-[[ -d "$here/$lang" ]] || { echo "new.sh: LANG must be go, python or rust" >&2; exit 2; }
+[[ "$lang" =~ ^(go|python|rust)$ ]] || { echo "new.sh: LANG must be go, python or rust" >&2; exit 2; }
 [[ "$name" =~ ^[a-z][a-z0-9]*$ ]] || { echo "new.sh: NAME must be lowercase letters and digits, starting with a letter" >&2; exit 2; }
 [[ "$name" != mcptemplate ]] || { echo "new.sh: choose a NAME other than mcptemplate" >&2; exit 2; }
 [[ ! -e "$dest" ]] || { echo "new.sh: $dest exists; choose a new folder" >&2; exit 1; }
@@ -52,9 +52,11 @@ if [[ -z "$tag" ]]; then
 fi
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "new.sh: --mcpkit needs a tag like v1.2.3" >&2; exit 2; }
 
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+"$root/scripts/render-build.py" "$lang" "$name" "$tmp/build.sh"
 if [[ "$lang" == rust ]]; then
-    gitignore="$(mktemp)"
-    trap 'rm -f -- "$gitignore"' EXIT
+    gitignore="$tmp/.gitignore"
     if ! curl -fsSL --connect-timeout 10 --max-time 30 \
         https://raw.githubusercontent.com/superkeyor/dockerapp/main/.gitignore -o "$gitignore" \
         || [[ ! -s "$gitignore" ]]; then
@@ -76,6 +78,8 @@ find "$dest" -depth -name '*mcptemplate*' | while IFS= read -r path; do
     mv "$path" "$(dirname "$path")/${base//mcptemplate/$name}"
 done
 find "$dest" -type f -print0 | xargs -0 perl -pi -e "s/mcptemplate/$name/g; s/MCPTEMPLATE/$upper/g; s/MCPKIT_TAG/$tag/g"
+
+cp "$tmp/build.sh" "$dest/build.sh"
 
 # The new name changes line lengths: format again.
 case "$lang" in

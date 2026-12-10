@@ -50,5 +50,8 @@ for lang in "${langs[@]}"; do
             ;;
         *) echo "templates.sh: unknown LANG $lang" >&2; exit 2 ;;
     esac
+    "$dest/build.sh" --help >/dev/null
+    REPO_VISIBILITY=--local MCPKIT_UPDATE=false "$dest/build.sh" --only tag --version 1.2.3 -n \
+        | grep -F 'would run: git tag v1.2.3' >/dev/null
 done
 echo "templates.sh: all templates passed"

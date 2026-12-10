@@ -31,3 +31,16 @@ Exit status everywhere: 0 ok, 1 failure, 2 usage, 3 setup still needs the user.
 | MCP server | mcpkit `server` | mcpkit `server` (vendored) | rmcp |
 | mcpkit | Go module at a tag | vendored by `scripts/vendor.py` | crate from Git at a tag |
 | Release | binaries for five platforms | PyPI, run with `uvx` | binaries for five platforms |
+
+## Refreshing build.sh
+
+`new.sh` renders a standalone executable from the public `superkeyor/dockerapp` build.sh on main and the matching `template/build/*.inc` file. Edit the shared runner in dockerapp. Edit project settings, help and language-specific stages in the mcpkit profile. Each named block replaces the corresponding default. The profile's `STAGES` array selects the stage functions to include.
+
+From the mcpkit checkout, regenerate the library script or refresh a generated tool explicitly:
+
+```bash
+scripts/render-build.py library mcpkit build.sh
+scripts/render-build.py rust notes ../notes/build.sh
+```
+
+Refresh replaces the specified file. Put custom build changes in the profile before refreshing and review the generated diff before committing. Pass `--template PATH` to render against a local dockerapp checkout.
