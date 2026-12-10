@@ -52,7 +52,7 @@ type Checks func(ctx context.Context) []Check
 
 // Tool describes the server the commands set up.
 type Tool struct {
-	Name    string   // server name in client configs, e.g. peek or wbs-dev
+	Name    string   // server name in client configs, e.g. peek or wbs2
 	Invoke  string   // how users run the tool, in help and hints, e.g. "wbs -p dev"; empty means Name
 	Command string   // executable that clients launch
 	Launch  []string // its arguments, e.g. ["mcp"]
