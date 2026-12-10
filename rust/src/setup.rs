@@ -196,10 +196,12 @@ impl Tool {
     /// mcp add and mcp remove, and their help (`help doctor` is `doctor --help`, `help mcp
     /// add` is `mcp add --help`). Returns the exit status, or None for any other args,
     /// which the tool handles itself; `mcp` alone, which serves MCP, is the tool's own.
+    /// input None reads questions from stdin, locked only when a shared command runs: a
+    /// tool's MCP server reads stdin meanwhile, and its tools may call this for every command.
     pub fn handle(
         &self,
         args: &[String],
-        input: &mut dyn BufRead,
+        input: Option<&mut dyn BufRead>,
         out: &mut dyn Write,
         errw: &mut dyn Write,
     ) -> Option<i32> {
@@ -217,15 +219,26 @@ impl Tool {
             ["help", _, ..] => return None,
             _ => args,
         };
-        match args.first().map(String::as_str) {
-            Some("doctor") => return Some(self.doctor(&args[1..], out, errw)),
-            Some("setup") => return Some(self.setup(&args[1..], input, out, errw)),
-            _ => {}
+        if args.first().map(String::as_str) == Some("doctor") {
+            return Some(self.doctor(&args[1..], out, errw));
         }
+        let setup = args.first().map(String::as_str) == Some("setup");
         let sub = match args {
+            _ if setup => "",
             [mcp, sub, ..] if mcp == "mcp" && (sub == "add" || sub == "remove") => sub.as_str(),
             _ => return None,
         };
+        let mut locked;
+        let input: &mut dyn BufRead = match input {
+            Some(i) => i,
+            None => {
+                locked = std::io::stdin().lock();
+                &mut locked
+            }
+        };
+        if setup {
+            return Some(self.setup(&args[1..], input, out, errw));
+        }
         let result = if sub == "add" {
             crate::register::run(
                 &self.name,
@@ -533,7 +546,7 @@ mod tests {
 
     fn handled(tool: &Tool, a: &[&str]) -> (Option<i32>, String, String) {
         let (mut out, mut errw) = (Vec::new(), Vec::new());
-        let code = tool.handle(&args(a), &mut &b""[..], &mut out, &mut errw);
+        let code = tool.handle(&args(a), Some(&mut &b""[..]), &mut out, &mut errw);
         (
             code,
             String::from_utf8(out).unwrap(),
