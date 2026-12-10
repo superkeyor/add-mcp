@@ -1,0 +1,20 @@
+[package]
+name = "mcpkit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Shared mcp add, mcp remove, doctor and setup commands for local stdio MCP servers"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+sha2 = "0.11"
+toml = "1"
+toml_edit = "0.25"
+ureq = "3"
+
+[dev-dependencies]
+tempfile = "3"

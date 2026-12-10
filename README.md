@@ -1,6 +1,6 @@
 # mcpkit
 
-Shared setup commands for local stdio MCP servers (Peek, WebBridge and VBA): every tool gets the same `mcp add`, `mcp remove`, `doctor` and `setup`, backed by one catalog of MCP clients. Independent project, maintained by superkeyor. The client catalog is derived from the Apache-2.0 [neon-solutions/add-mcp](https://github.com/neon-solutions/add-mcp) registry and CLI (see THIRD-PARTY.txt).
+Shared setup commands for local stdio MCP servers (Peek, desk, WebBridge and VBA): every tool gets the same `mcp add`, `mcp remove`, `doctor` and `setup`, backed by one catalog of MCP clients. Independent project, maintained by superkeyor. The client catalog is derived from the Apache-2.0 [neon-solutions/add-mcp](https://github.com/neon-solutions/add-mcp) registry and CLI (see THIRD-PARTY.txt).
 
 ## Commands every tool gets
 
@@ -31,6 +31,24 @@ report := tool.Report(ctx, os.Stderr)                          // doctor's repor
 ```
 
 Each `setup.Check` has a status (`ok`, `warn`, `fail`, `info`), a detail, a hint (the user's next step), optional `Data` for scripts, and optionally a `Fix` that setup offers to run. setup adds the MCP registration check, asks before each fix (`--yes` skips the questions), checks again, and never replaces an existing entry that launches something else. `register.Lookup` and `register.Registered` read client configs without changing them. `mcpkit.Catalog` is `clients.json` at the imported module version.
+
+## Rust tools
+
+The `mcpkit` crate in `rust/` is the same API. Depend on it by Git tag (`mcpkit = { git = "https://github.com/superkeyor/mcpkit", tag = "vX.Y.Z" }`); it reads `clients.json` and the help texts from this repository, so there is nothing to vendor.
+
+```rust
+use mcpkit::{register, setup::{Tool, Check, OK}};
+
+register::run("desk", &exe, &launch, &args, mcpkit::CATALOG, &mut stdin.lock(), &mut stdout, &mut stderr)?; // mcp add
+register::remove("desk", &args, mcpkit::CATALOG, &mut stdin.lock(), &mut stdout, &mut stderr)?;          // mcp remove
+
+let mut tool = Tool::new("desk", &exe, &["mcp"]);
+tool.checks = Some(Arc::new(|| vec![Check::new("backend", OK, "found")]));
+std::process::exit(tool.setup(&args, &mut stdin.lock(), &mut stdout, &mut stderr)); // or tool.doctor(&args, ...)
+let report = tool.report(&mut stderr);                                                // for an MCP doctor tool
+```
+
+YAML configs (Hermes) are edited as text and the result is checked by parsing it again; a layout the edit cannot handle is refused with a pointer to `--print`. `rust/examples/register.rs` is the Rust `mcp add` adapter for `scripts/smoke.py`.
 
 ## Python tools
 

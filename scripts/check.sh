@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Local checks before a release: Go format, vet and tests, Python tests, and the adapter smoke test.
+# Local checks before a release: Go format, vet and tests, Python tests, Rust format, lint and tests,
+# and the adapter smoke test against the Go and Rust adapters.
 # CI (.github/workflows/runtime.yml) runs the same tests on macOS, Linux and Windows.
 set -euo pipefail
 
@@ -12,7 +13,7 @@ Usage:
     -h, --help  show this help
 
 Notes:
-    1. Needs go and uv; Python tests run in a throwaway uv environment with tomlkit and ruamel.yaml.
+    1. Needs go, uv and cargo; Python tests run in a throwaway uv environment with tomlkit and ruamel.yaml.
     2. Exits non-zero at the first failing check.
 
 Example:
@@ -34,4 +35,9 @@ uv run --isolated --no-project --with 'tomlkit>=0.13,<1' --with 'ruamel.yaml>=0.
     python -m unittest discover -s python -q
 go build -o "$tmp/register-smoke" ./cmd/register
 python3 scripts/smoke.py "$tmp/register-smoke"
+cargo fmt --manifest-path rust/Cargo.toml --check
+cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path rust/Cargo.toml
+cargo build --manifest-path rust/Cargo.toml --example register
+python3 scripts/smoke.py rust/target/debug/examples/register
 echo "check.sh: all checks passed"

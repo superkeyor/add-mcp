@@ -1,2 +1,3 @@
 node_modules/
 probe-*.json
+rust/target/
