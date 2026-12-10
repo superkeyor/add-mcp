@@ -12,6 +12,8 @@ Usage:
     NAME              the tool's name: lowercase letters and digits, starting with a letter
     DEST              the new project's folder (default: ./NAME); must not exist
     --mcpkit TAG      mcpkit release the project depends on (default: this checkout's newest v* tag)
+    --repo-visibility MODE
+                      build.sh default: local, private or public (default: local)
     -h, --help        show this help
 
 Notes:
@@ -28,11 +30,12 @@ Example:
 HELP
 }
 
-tag="" pos=()
+tag="" pos=() build_args=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         --mcpkit) tag="${2:?--mcpkit needs a tag}"; shift 2 ;;
+        --repo-visibility) build_args=(--repo-visibility "${2:?--repo-visibility needs a mode}"); shift 2 ;;
         -*) echo "new.sh: unknown option $1" >&2; exit 2 ;;
         *) pos+=("$1"); shift ;;
     esac
@@ -54,7 +57,7 @@ fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
-"$root/scripts/render-build.py" "$lang" "$name" "$tmp/build.sh"
+"$root/scripts/render-build.py" "$lang" "$name" "$tmp/build.sh" ${build_args[@]+"${build_args[@]}"}
 if [[ "$lang" == rust ]]; then
     gitignore="$tmp/.gitignore"
     if ! curl -fsSL --connect-timeout 10 --max-time 30 \

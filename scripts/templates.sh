@@ -44,7 +44,9 @@ for lang in "${langs[@]}"; do
             (cd "$dest" && cargo fmt --check && cargo clippy -q --all-targets -- -D warnings && cargo test -q)
             ;;
         python)
-            "$root/template/new.sh" python demo "$dest" --mcpkit v0.0.0
+            "$root/template/new.sh" python demo "$dest" --mcpkit v0.0.0 --repo-visibility private
+            "$root/scripts/render-build.py" python demo "$dest/build.sh"
+            grep -Fx 'REPO_VISIBILITY="${REPO_VISIBILITY---private}"' "$dest/build.sh" >/dev/null
             (cd "$dest" && PYTHONDONTWRITEBYTECODE=1 uv run -q --no-project --with-editable . --with pytest \
                 pytest -p no:cacheprovider -q)
             ;;

@@ -44,3 +44,5 @@ scripts/render-build.py rust notes ../notes/build.sh
 ```
 
 Refresh replaces the specified file. Put custom build changes in the profile before refreshing and review the generated diff before committing. Pass `--template PATH` to render against a local dockerapp checkout.
+
+Refresh preserves the existing script's recognized `REPO_VISIBILITY` default. To set it explicitly, pass `--repo-visibility local|private|public` to the renderer or to `new.sh`. The renderer reports an explicit change and requires the flag if it cannot read the existing default.

@@ -11,12 +11,33 @@ from tempfile import NamedTemporaryFile
 PROFILES = Path(__file__).resolve().parents[1] / "template" / "build"
 SOURCE = "https://raw.githubusercontent.com/superkeyor/dockerapp/main/build.sh"
 BLOCK = re.compile(r"^# @build (\w+)\n(.*?)^# @end \1\n", re.MULTILINE | re.DOTALL)
+VISIBILITIES = ("local", "private", "public")
 
 
-def render(template, profile, name):
+def visibility_default(script):
+    """Recognize the template's assignment without evaluating shell code."""
+    assignments = re.findall(r"^[ \t]*(?:export[ \t]+)?REPO_VISIBILITY=.*$", script, re.MULTILINE)
+    if len(assignments) == 1:
+        match = re.fullmatch(
+            r'[ \t]*(?:export[ \t]+)?REPO_VISIBILITY="\$\{REPO_VISIBILITY---(\w+)\}"(?:[ \t]+#.*)?[ \t]*',
+            assignments[0],
+        )
+        if match and match[1] in VISIBILITIES:
+            return match[1]
+    return None
+
+
+def render(template, profile, name, visibility):
     overrides = {m[1]: m[2] for m in BLOCK.finditer(profile)}
     if BLOCK.sub("", profile).strip() or len(overrides) != len(list(BLOCK.finditer(profile))):
         raise ValueError("malformed or duplicate profile block")
+    project = overrides["project"]
+    default = visibility_default(project)
+    if not default:
+        raise ValueError("profile needs a recognizable REPO_VISIBILITY default")
+    if visibility:
+        overrides["project"] = project.replace("${REPO_VISIBILITY---" + default + "}",
+                                               "${REPO_VISIBILITY---" + visibility + "}")
     stages = re.search(r"^STAGES=\(([a-z ]+)\)$", overrides["project"], re.MULTILINE)
     if not stages:
         raise ValueError("profile needs a literal STAGES array")
@@ -47,24 +68,33 @@ def main():
     cli.add_argument("profile", choices=("library", "go", "rust", "python"))
     cli.add_argument("name", help="project name used by new.sh")
     cli.add_argument("output", type=Path, help="build.sh to create or refresh")
+    cli.add_argument("--repo-visibility", choices=VISIBILITIES,
+                     help="set the build script default (otherwise preserve it on refresh)")
     cli.add_argument("--template", type=Path, help="read a local dockerapp build.sh (default: download from GitHub)")
     args = cli.parse_args()
     if not re.fullmatch("[a-z][a-z0-9]*", args.name):
         cli.error("name must be lowercase letters and digits, starting with a letter")
     if args.profile == "library" and args.name != "mcpkit":
         cli.error("the library profile is for mcpkit")
+    existing = args.output.read_text() if args.output.exists() else None
+    previous = visibility_default(existing) if existing is not None else None
+    if existing is not None and not previous and not args.repo_visibility:
+        cli.error(f"cannot determine repo visibility in {args.output}; specify --repo-visibility")
     template = args.template.read_text() if args.template else subprocess.check_output(
         ["curl", "-fsSL", "--max-time", "30", SOURCE], text=True
     )
-    script = render(template, (PROFILES / (args.profile + ".inc")).read_text(), args.name)
+    script = render(template, (PROFILES / (args.profile + ".inc")).read_text(), args.name,
+                    args.repo_visibility or previous)
     subprocess.run(["bash", "-n"], input=script, text=True, check=True)
-    if args.output.exists() and args.output.read_text() == script and os.access(args.output, os.X_OK):
+    if existing == script and os.access(args.output, os.X_OK):
         return
     with NamedTemporaryFile(dir=args.output.parent, delete=False) as tmp:
         path = Path(tmp.name)
     try:
         path.write_text(script)
         path.chmod(0o755)
+        if existing is not None and args.repo_visibility and previous != args.repo_visibility:
+            print(f"repo visibility: {previous or 'unrecognized'} → {args.repo_visibility}", file=sys.stderr)
         path.replace(args.output)
     finally:
         path.unlink(missing_ok=True)
