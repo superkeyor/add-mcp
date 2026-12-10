@@ -153,5 +153,28 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(len(replies), 2)
 
 
+class LaunchTest(unittest.TestCase):
+    def test_forms(self):
+        """uvx runs register the newest release; a checkout itself; an install its interpreter."""
+        import sys
+        from importlib import metadata
+        from urllib.request import url2pathname
+        from mcpkit import launch
+        origin = {"url": "https://files.pythonhosted.org/demo.whl"}
+
+        class Dist:
+            def read_text(self, name):
+                return json.dumps(origin)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(launch.shutil, "which", lambda name: "/bin/uvx"), \
+                patch.object(metadata, "distribution", lambda name: Dist()), \
+                patch.object(sys, "prefix", str(Path(tmp) / "archive-v0" / "env")):
+            self.assertEqual(launch.launcher("demo"), ["/bin/uvx", "-q", "demo@latest", "mcp"])
+            self.assertEqual(launch.launcher("demo", "demo-cli"), ["/bin/uvx", "-q", "--from", "demo@latest", "demo-cli", "mcp"])
+            origin["url"] = Path(tmp).as_uri()
+            self.assertEqual(launch.launcher("demo"), ["/bin/uvx", "--from", url2pathname(Path(tmp).as_uri()[len("file://"):]), "demo", "mcp"])
+            with patch.object(sys, "prefix", str(Path(tmp) / "venv")):
+                self.assertEqual(launch.launcher("demo"), [sys.executable, "-m", "demo.cli", "mcp"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,5 +20,7 @@ def launcher(package, script=None, args=("mcp",)):
             url = urlsplit(origin.get("url", ""))
             if url.scheme == "file" and Path(url2pathname(url.path)).is_dir():
                 return [uvx, "--from", url2pathname(url.path), script, *args]
-            return [uvx, "-q", f"{package}@latest", script, *args]
+            if script == package:
+                return [uvx, "-q", f"{package}@latest", *args]
+            return [uvx, "-q", "--from", f"{package}@latest", script, *args]
     return [sys.executable, "-m", f"{package}.cli", *args]
