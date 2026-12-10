@@ -1,6 +1,6 @@
 # mcpkit
 
-Shared setup commands for local stdio MCP servers (Peek, desk, WebBridge and VBA): every tool gets the same `mcp add`, `mcp remove`, `doctor` and `setup`, backed by one catalog of MCP clients. Independent project, maintained by superkeyor. The client catalog is derived from the Apache-2.0 [neon-solutions/add-mcp](https://github.com/neon-solutions/add-mcp) registry and CLI (see THIRD-PARTY.txt).
+Shared setup commands for local stdio MCP servers (desk, WebBridge and VBA): every tool gets the same `mcp add`, `mcp remove`, `doctor` and `setup`, backed by one catalog of MCP clients, plus the agent guide format, a small MCP server (Go, Python) and [templates](template/README.md) for new tools. Independent project, maintained by superkeyor. The client catalog is derived from the Apache-2.0 [neon-solutions/add-mcp](https://github.com/neon-solutions/add-mcp) registry and CLI (see THIRD-PARTY.txt).
 
 ## Commands every tool gets
 
@@ -12,6 +12,12 @@ Shared setup commands for local stdio MCP servers (Peek, desk, WebBridge and VBA
 | `TOOL setup [CLIENT ...] [--dry-run] [-y] [--json] [--no-mcp] [--offline]` | doctor's checks, a fix offered for each failure, a recheck and a summary |
 
 Exit status: 0 ok, 1 failure (doctor: a check fails; setup: a fix failed), 2 usage, 3 setup still needs the user. Reports go to stdout, progress and questions to stderr. The help texts of doctor and setup live in `python/mcpkit/usage/` and serve both languages.
+
+## Starting a tool
+
+`template/new.sh LANG NAME [DEST]` makes a new tool from the Go, Python or Rust template; [template/README.md](template/README.md) lists what every tool has.
+
+Every tool hands its arguments to `handle` first: it runs `doctor`, `setup`, `mcp add`, `mcp remove` and their help (`help doctor` is `doctor --help`) and reports any other arguments as not its own. The `guide` package (Go, Python, Rust) reads the agent guide: a preamble whose first paragraph is the MCP instructions, then `## slug: Title` sections that start with a `Read when:` line, `start` first; `Text("")` is the preamble, an index and the start section, `Text("a,b")` those sections. The `server` package (Go, Python) answers MCP's initialize, ping, tools/list and tools/call over stdio, or one message at a time for another transport.
 
 ## Go tools
 
@@ -26,6 +32,7 @@ register.Run(ctx, "peek", exe, []string{"mcp"}, args, mcpkit.Catalog, os.Stdin, 
 register.Remove(ctx, "peek", args, mcpkit.Catalog, os.Stdin, os.Stdout, os.Stderr)                    // mcp remove
 
 tool := setup.Tool{Name: "peek", Command: exe, Launch: []string{"mcp"}, Checks: checks} // Catalog nil: mcpkit.Catalog
+if code, ok := tool.Handle(ctx, args, os.Stdin, os.Stdout, os.Stderr); ok { os.Exit(code) } // doctor, setup, mcp add/remove
 os.Exit(tool.Setup(ctx, args, os.Stdin, os.Stdout, os.Stderr)) // or tool.Doctor(ctx, args, os.Stdout, os.Stderr)
 report := tool.Report(ctx, os.Stderr)                          // doctor's report, for an MCP doctor tool
 ```
@@ -44,6 +51,7 @@ register::remove("desk", &args, mcpkit::CATALOG, &mut stdin.lock(), &mut stdout,
 
 let mut tool = Tool::new("desk", &exe, &["mcp"]);
 tool.checks = Some(Arc::new(|| vec![Check::new("backend", OK, "found")]));
+if let Some(code) = tool.handle(&args, None, &mut stdout, &mut stderr) { std::process::exit(code) } // None: stdin, locked only when needed
 std::process::exit(tool.setup(&args, &mut stdin.lock(), &mut stdout, &mut stderr)); // or tool.doctor(&args, ...)
 let report = tool.report(&mut stderr);                                                // for an MCP doctor tool
 ```
@@ -59,10 +67,11 @@ from ._mcpkit.cli import add, remove                   # mcp add / mcp remove: a
 from ._mcpkit.doctor import Tool, Check, Fix, OK, FAIL
 
 tool = Tool("vba", [sys.executable, "-m", "vba.cli", "mcp"], checks, scope_help=("APP", "check only this app"))
+code = tool.handle(args)          # doctor, setup, mcp add/remove; None for the tool's own commands
 sys.exit(tool.setup(args))        # or tool.doctor(args, scope=["word"]); tool.report(scope) for an MCP doctor tool
 ```
 
-`checks(scope)` returns the tool's own checks; `scope` is whatever the tool parsed itself, such as vba's APP.
+`checks(scope)` returns the tool's own checks; `scope` is whatever the tool parsed itself, such as vba's APP. `launch.launcher(package)` is the launch command for `mcp add`: `uvx -q PACKAGE@latest` when run by uvx, else the current interpreter.
 
 ## The catalog
 

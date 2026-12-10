@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local checks before a release: Go format, vet and tests, Python tests, Rust format, lint and tests,
-# and the adapter smoke test against the Go and Rust adapters.
+# the adapter smoke test against the Go and Rust adapters, and a project made from each template.
 # CI (.github/workflows/runtime.yml) runs the same tests on macOS, Linux and Windows.
 set -euo pipefail
 
@@ -40,4 +40,5 @@ cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path rust/Cargo.toml
 cargo build --manifest-path rust/Cargo.toml --example register
 python3 scripts/smoke.py rust/target/debug/examples/register
+scripts/templates.sh
 echo "check.sh: all checks passed"

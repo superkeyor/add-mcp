@@ -1,0 +1,33 @@
+# Templates
+
+Starting points for local stdio MCP tools in Go, Python and Rust. `new.sh` copies one and names it:
+
+```bash
+template/new.sh rust notes ~/Dropbox/Apps/AI/mcp/notes     # see template/new.sh --help
+```
+
+desk (Rust), wbs (Go) and vba (Python) follow the same layout, so a tool reads the same whichever template it came from. `scripts/check.sh` builds and tests a project made from each template.
+
+## What every tool has
+
+| Part | Where | What |
+|---|---|---|
+| Commands | `cli` | `help [COMMAND \| guide [SECTION[,SECTION]]]`, `version` (`-V`, `--version`), `doctor`, `setup`, `mcp`, `mcp add`, `mcp remove`, and `-h`/`--help` on each; `help X` is `X --help` |
+| Shared commands | mcpkit | `doctor`, `setup`, `mcp add`, `mcp remove` and their help: one call to mcpkit's `handle` |
+| MCP server | `mcp` | `help` (topic) and `doctor` (read-only report) tools, plus one tool per command that runs the command's code; instructions are the guide's first paragraph |
+| Doctor checks | `setup` (Python: `checks.py`) | the tool's own checks, each with the user's next step and, when the tool can, a fix that `setup` offers |
+| Agent guide | `docs/guide.md` (Python: `NAME/guide.md`, to ship in the wheel) | preamble, then `## slug: Title` sections with a `Read when:` line; `start` first; read by mcpkit's guide parser |
+| Help texts | `cli` | one block per command: one-line description, Usage with aligned flags (`-h, --help` last), numbered Notes, Example |
+| Build and release | `build.sh` | the dockerapp build.sh template: stages test, build, deploy, commit, tag, push, release (Python: build and publish) |
+| Checks | `scripts/check.sh` (Python: the README's Test commands) | format, lint and tests |
+| Docs | `AGENTS.md`, `README.md` | agent rules; user and contributor docs |
+
+Exit status everywhere: 0 ok, 1 failure, 2 usage, 3 setup still needs the user.
+
+## Per language
+
+| | Go | Python | Rust |
+|---|---|---|---|
+| MCP server | mcpkit `server` | mcpkit `server` (vendored) | rmcp |
+| mcpkit | Go module at a tag | vendored by `scripts/vendor.py` | crate from Git at a tag |
+| Release | binaries for five platforms | PyPI, run with `uvx` | binaries for five platforms |

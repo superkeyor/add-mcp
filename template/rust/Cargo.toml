@@ -1,0 +1,14 @@
+[package]
+name = "mcptemplate"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+[dependencies]
+mcpkit = { git = "https://github.com/superkeyor/mcpkit", tag = "MCPKIT_TAG" }
+rmcp = { version = "3.13.0", features = ["server", "transport-io", "macros"] }
+schemars = "1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.54.1", features = ["rt", "macros", "io-std"] }

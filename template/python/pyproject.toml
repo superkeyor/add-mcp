@@ -1,0 +1,28 @@
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "mcptemplate"
+version = "0.1.0"
+description = "SUMMARY, as a command line and an MCP server"
+readme = "README.md"
+requires-python = ">=3.11"
+# mcpkit's registration writes TOML and YAML client configs
+dependencies = [
+    "tomlkit>=0.13,<1",
+    "ruamel.yaml>=0.18.6,<0.20",
+]
+
+[project.scripts]
+mcptemplate = "mcptemplate.cli:main"
+
+[tool.uv.build-backend]
+module-root = ""
+module-name = "mcptemplate"
+source-include = ["tests/**", "build.sh"]
+source-exclude = [".DS_Store"]
+
+[tool.uv]
+# otherwise uvx keeps running its cached build after the code changes
+cache-keys = [{ file = "pyproject.toml" }, { file = "README.md" }, { file = "mcptemplate/**/*" }]
