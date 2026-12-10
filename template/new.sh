@@ -21,6 +21,7 @@ Notes:
     3. Needs gofmt (Go) or rustfmt (Rust) to format the renamed code.
     4. Then: replace SUMMARY in the guide, README.md and help; replace the sample hello command; read AGENTS.md.
     5. template/README.md lists what every tool built from a template has.
+    6. Rust projects download .gitignore from superkeyor/dockerapp using curl.
 
 Example:
     template/new.sh rust notes ~/Dropbox/Apps/AI/mcp/notes
@@ -51,6 +52,17 @@ if [[ -z "$tag" ]]; then
 fi
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "new.sh: --mcpkit needs a tag like v1.2.3" >&2; exit 2; }
 
+if [[ "$lang" == rust ]]; then
+    gitignore="$(mktemp)"
+    trap 'rm -f -- "$gitignore"' EXIT
+    if ! curl -fsSL --connect-timeout 10 --max-time 30 \
+        https://raw.githubusercontent.com/superkeyor/dockerapp/main/.gitignore -o "$gitignore" \
+        || [[ ! -s "$gitignore" ]]; then
+        echo "new.sh: could not download .gitignore from superkeyor/dockerapp" >&2
+        exit 1
+    fi
+fi
+
 upper="$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')"
 mkdir -p "$(dirname "$dest")"
 cp -R "$here/$lang" "$dest"
@@ -72,6 +84,9 @@ case "$lang" in
         gofmt -w "$dest"
         (cd "$dest" && go mod tidy) || echo "new.sh: go mod tidy failed; run it in $dest once mcpkit $tag is on GitHub" >&2
         ;;
-    rust) find "$dest/src" "$dest/tests" -name '*.rs' -exec rustfmt --edition 2024 {} + ;;
+    rust)
+        cat "$gitignore" > "$dest/.gitignore"
+        find "$dest/src" "$dest/tests" -name '*.rs' -exec rustfmt --edition 2024 {} +
+        ;;
 esac
 echo "new.sh: created $dest ($lang, mcpkit $tag)"
