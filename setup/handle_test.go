@@ -19,7 +19,7 @@ func handle(t *testing.T, tool Tool, args ...string) (int, bool, string, string)
 func TestHandleLeavesOtherCommands(t *testing.T) {
 	_, tool, _ := fixture(t)
 	for _, args := range [][]string{nil, {"mcp"}, {"help"}, {"help", "run"}, {"run", "doctor"}, {"help", "mcp"}, {"help", "doctor", "x"}} {
-		if _, ok, _, _ := handle(t, tool, args...); ok {
+		if _, ok, _, _ := handle(t, tool, args...); ok || Handles(args) {
 			t.Errorf("%q: handled, want left to the tool", args)
 		}
 	}
@@ -35,7 +35,7 @@ func TestHandleHelp(t *testing.T) {
 		"mcp remove --help": "Remove this MCP server",
 	} {
 		code, ok, out, _ := handle(t, tool, strings.Fields(args)...)
-		if !ok || code != ExitOK || !strings.Contains(out, want) {
+		if !Handles(strings.Fields(args)) || !ok || code != ExitOK || !strings.Contains(out, want) {
 			t.Errorf("%s: ok %v code %d, output lacks %q:\n%s", args, ok, code, want, out)
 		}
 	}
