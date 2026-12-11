@@ -23,8 +23,7 @@ Notes:
     3. Needs gofmt (Go) or rustfmt (Rust) to format the renamed code.
     4. Then: replace SUMMARY in the guide, README.md and help; replace the sample hello command; read AGENTS.md.
     5. template/README.md lists what every tool built from a template has.
-    6. Needs Python 3 and curl: build.sh and .gitignore come from the dockerapp template (superkeyor/dockerapp);
-       a template's own .gitignore holds only the lines dockerapp's lacks, appended after it.
+    6. Needs Python 3 and curl: build.sh and .gitignore come from the dockerapp template (superkeyor/dockerapp).
 
 Example:
     template/new.sh rust notes ~/Dropbox/Apps/AI/mcp/notes
@@ -82,11 +81,6 @@ done
 find "$dest" -type f -print0 | xargs -0 perl -pi -e "s/mcptemplate/$name/g; s/MCPTEMPLATE/$upper/g; s/MCPKIT_TAG/$tag/g"
 
 cp "$tmp/build.sh" "$dest/build.sh"
-# dockerapp's .gitignore, then the template's own lines (already renamed), if it has any.
-if [[ -s "$dest/.gitignore" ]]; then
-    printf '\n# %s\n' "$name" >>"$gitignore"
-    cat "$dest/.gitignore" >>"$gitignore"
-fi
 cp "$gitignore" "$dest/.gitignore"
 
 # The new name changes line lengths: format again.
