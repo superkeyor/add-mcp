@@ -140,7 +140,10 @@ step_publish() {
     # PyPI can take a moment to serve a new version.
     local wait
     for wait in 5 10 20 30 0; do
-        if uvx --quiet --refresh-package mcptemplate "mcptemplate@$VERSION" --version 2>/dev/null; then echo "Done."; return 0; fi
+        if uvx --quiet --refresh-package mcptemplate "mcptemplate@$VERSION" --version 2>/dev/null; then
+            printf 'Visit https://pypi.org/project/%s/%s/\n' "$REPO_NAME" "$VERSION"
+            return 0
+        fi
         sleep "$wait"
     done
     echo "build.sh: mcptemplate $VERSION is uploaded, but PyPI does not serve it yet" >&2
