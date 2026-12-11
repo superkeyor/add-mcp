@@ -87,9 +87,9 @@ step_build() {
         os="${target%/*}" arch="${target#*/}"
         out="dist/mcptemplate-$os-$arch"
         [[ "$os" == windows ]] && out+=".exe"
-        printf '   %s\n' "$target"
         CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
             run go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$out" .
+        if [[ $DRY == 0 ]]; then printf '   built %s\n' "$out"; fi
     done
     # Portable checksums: sha256sum on Linux, shasum on macOS.
     if [[ $DRY == 1 ]]; then echo "   would write dist/SHA256SUMS"; return 0; fi
@@ -104,13 +104,24 @@ step_build() {
 step_deploy() {
     [[ -n "$DEPLOY_PATH" ]] || { echo "   deploy disabled (empty MCPTEMPLATE_DEPLOY)"; return 0; }
     [[ "$(uname -s)/$(uname -m)" == Darwin/arm64 ]] || { echo "   not a macOS arm64 host; skipping"; return 0; }
-    [[ -f dist/mcptemplate-darwin-arm64 || $DRY == 1 ]] || { echo "   nothing built to deploy (run the build stage)"; return 0; }
-    if cmp -s dist/mcptemplate-darwin-arm64 "$DEPLOY_PATH" 2>/dev/null; then echo "   already deployed: $DEPLOY_PATH"; return 0; fi
-    run mkdir -p "$(dirname "$DEPLOY_PATH")"
+    local built="dist/mcptemplate-darwin-arm64" destination="$DEPLOY_PATH" installed_version
+    local planned_build=false
+    if [[ $DRY == 1 ]] && enabled build; then planned_build=true; fi
+    [[ -f "$built" || $planned_build == true ]] || { echo "   nothing built to deploy (run the build stage)"; return 0; }
+    if [[ $planned_build == false ]] && cmp -s "$built" "$destination"; then
+        printf '   already deployed at %s\n' "$destination"
+        return 0
+    fi
+    if [[ $DRY == 1 ]]; then
+        printf '   would deploy %s to %s\n' "$built" "$destination"
+        return 0
+    fi
+    run mkdir -p "$(dirname "$destination")"
     # Replace rather than overwrite, so a running copy is not corrupted.
-    run rm -f "$DEPLOY_PATH"
-    run cp dist/mcptemplate-darwin-arm64 "$DEPLOY_PATH"
-    run chmod 755 "$DEPLOY_PATH"
-    [[ $DRY == 1 ]] || "$DEPLOY_PATH" version
+    run rm -f "$destination"
+    run cp "$built" "$destination"
+    run chmod 755 "$destination"
+    installed_version="$("$destination" version)"
+    printf '   deployed %s to %s\n' "$installed_version" "$destination"
 }
 # @end step_deploy

@@ -92,6 +92,7 @@ step_build() {
             windows) run cargo xwin build --locked --release --target "$triple" ;;
         esac
         run cp "target/$triple/release/$exe" "$out"
+        if [[ $DRY == 0 ]]; then printf '   built %s\n' "$out"; fi
     done
     # Portable checksums: sha256sum on Linux, shasum on macOS.
     if [[ $DRY == 1 ]]; then echo "   would write dist/SHA256SUMS"; return 0; fi
@@ -105,18 +106,28 @@ step_build() {
 # @build step_deploy
 step_deploy() {
     [[ -n "$DEPLOY_DIR" ]] || { echo "   deploy disabled (empty deploy dir)"; return 0; }
-    local executable destination installed
+    local executable destination installed planned_build=false
     executable="$REPO_NAME"
     destination="$DEPLOY_DIR/$executable"
     local built="dist/$REPO_NAME-darwin-arm64"
     [[ "$(uname -s)/$(uname -m)" == Darwin/arm64 ]] || { echo "   not a macOS arm64 host; skipping"; return 0; }
-    [[ -f "$built" ]] || { printf 'Build %s first.\n' "$built" >&2; return 1; }
-    if cmp -s "$built" "$destination"; then return 0; fi
+    if [[ $DRY == 1 ]] && enabled build; then planned_build=true; fi
+    [[ -f "$built" || $planned_build == true ]] || { printf 'Build %s first.\n' "$built" >&2; return 1; }
+    if [[ $planned_build == false ]] && cmp -s "$built" "$destination"; then
+        printf '   already deployed at %s\n' "$destination"
+        return 0
+    fi
     installed="$(command -v "$executable" || true)"
     if [[ -e "$destination" || -L "$destination" || -n "$installed" ]]; then
         printf 'Refusing to overwrite or shadow an existing %s executable.\n' "$executable" >&2
         return 1
     fi
+    if [[ $DRY == 1 ]]; then
+        printf '   would deploy %s to %s\n' "$built" "$destination"
+        return 0
+    fi
     run cp -n "$built" "$destination"
+    cmp -s "$built" "$destination" || { printf 'Could not verify deployment at %s.\n' "$destination" >&2; return 1; }
+    printf '   deployed %s to %s\n' "$built" "$destination"
 }
 # @end step_deploy

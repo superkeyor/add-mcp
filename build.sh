@@ -74,13 +74,23 @@ cd "$root"
 # ── Runner ────────────────────────────────────────────────────────────────────
 in_list() { local x="$1"; shift; local i; for i in "$@"; do [[ "$i" == "$x" ]] && return 0; done; return 1; }
 
+# On failure, give the stage loop the reason it was skipped.
 enabled() {
     local stage="$1" var
     in_list "$stage" "${STAGES[@]}" || return 1
-    var="RUN_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
-    if [[ ${#ONLY[@]} -gt 0 ]]; then in_list "$stage" "${ONLY[@]}"; return; fi
-    if [[ ${#SKIP[@]} -gt 0 ]] && in_list "$stage" "${SKIP[@]}"; then return 1; fi
-    [[ "${!var-false}" == true ]]
+    if [[ ${#ONLY[@]} -gt 0 ]]; then
+        in_list "$stage" "${ONLY[@]}" && return 0
+        stage_skip_reason="excluded by --only"
+        return 1
+    fi
+    if [[ ${#SKIP[@]} -gt 0 ]] && in_list "$stage" "${SKIP[@]}"; then
+        stage_skip_reason="--skip $stage"
+        return 1
+    fi
+    var="RUN_$(printf '%s' "$stage" | tr '[:lower:]' '[:upper:]')"
+    [[ "${!var-false}" == true ]] && return 0
+    stage_skip_reason="$var=${!var-false}"
+    return 1
 }
 
 # Run a command, or only print it in a dry run.
@@ -193,7 +203,7 @@ for stage in "${STAGES[@]}"; do
         printf '== %s (%s)\n' "$stage" "$VERSION"
         "step_$stage"
     else
-        printf '== %s (skipped)\n' "$stage"
+        printf '== %s (skipped: %s)\n' "$stage" "$stage_skip_reason"
     fi
 done
 local_mode || printf '\nVisit https://github.com/%s/%s\n' "$GITHUB_USER" "$REPO_NAME"
