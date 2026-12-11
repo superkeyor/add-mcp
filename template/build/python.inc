@@ -141,7 +141,7 @@ step_publish() {
     local wait
     for wait in 5 10 20 30 0; do
         if uvx --quiet --refresh-package mcptemplate "mcptemplate@$VERSION" --version 2>/dev/null; then
-            printf 'Visit https://pypi.org/project/%s/%s/\n' "$REPO_NAME" "$VERSION"
+            visit_urls+=("https://pypi.org/project/$REPO_NAME/$VERSION/")
             return 0
         fi
         sleep "$wait"
