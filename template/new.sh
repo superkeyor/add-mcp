@@ -23,7 +23,8 @@ Notes:
     3. Needs gofmt (Go) or rustfmt (Rust) to format the renamed code.
     4. Then: replace SUMMARY in the guide, README.md and help; replace the sample hello command; read AGENTS.md.
     5. template/README.md lists what every tool built from a template has.
-    6. Generating build.sh needs Python 3 and curl to fetch the dockerapp template. Rust also fetches its .gitignore.
+    6. Needs Python 3 and curl: build.sh and .gitignore come from the dockerapp template (superkeyor/dockerapp);
+       a template's own .gitignore holds only the lines dockerapp's lacks, appended after it.
 
 Example:
     template/new.sh rust notes ~/Dropbox/Apps/AI/mcp/notes
@@ -58,14 +59,12 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 "$root/scripts/render-build.py" "$lang" "$name" "$tmp/build.sh" ${build_args[@]+"${build_args[@]}"}
-if [[ "$lang" == rust ]]; then
-    gitignore="$tmp/.gitignore"
-    if ! curl -fsSL --connect-timeout 10 --max-time 30 \
-        https://raw.githubusercontent.com/superkeyor/dockerapp/main/.gitignore -o "$gitignore" \
-        || [[ ! -s "$gitignore" ]]; then
-        echo "new.sh: could not download .gitignore from superkeyor/dockerapp" >&2
-        exit 1
-    fi
+gitignore="$tmp/.gitignore"
+if ! curl -fsSL --connect-timeout 10 --max-time 30 \
+    https://raw.githubusercontent.com/superkeyor/dockerapp/main/.gitignore -o "$gitignore" \
+    || [[ ! -s "$gitignore" ]]; then
+    echo "new.sh: could not download .gitignore from superkeyor/dockerapp" >&2
+    exit 1
 fi
 
 upper="$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')"
@@ -83,6 +82,12 @@ done
 find "$dest" -type f -print0 | xargs -0 perl -pi -e "s/mcptemplate/$name/g; s/MCPTEMPLATE/$upper/g; s/MCPKIT_TAG/$tag/g"
 
 cp "$tmp/build.sh" "$dest/build.sh"
+# dockerapp's .gitignore, then the template's own lines (already renamed), if it has any.
+if [[ -s "$dest/.gitignore" ]]; then
+    printf '\n# %s\n' "$name" >>"$gitignore"
+    cat "$dest/.gitignore" >>"$gitignore"
+fi
+cp "$gitignore" "$dest/.gitignore"
 
 # The new name changes line lengths: format again.
 case "$lang" in
@@ -92,7 +97,6 @@ case "$lang" in
         (cd "$dest" && go mod tidy) || echo "new.sh: go mod tidy failed; run it in $dest once mcpkit $tag is on GitHub" >&2
         ;;
     rust)
-        cat "$gitignore" > "$dest/.gitignore"
         find "$dest/src" "$dest/tests" -name '*.rs' -exec rustfmt --edition 2024 {} +
         ;;
 esac
