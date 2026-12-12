@@ -11,7 +11,8 @@ GITHUB_USER="superkeyor"
 # --private | --public | --local. Local keeps the git/GitHub code below but skips it at runtime;
 # to go online later change this line (or run REPO_VISIBILITY=--private ./build.sh once).
 REPO_VISIBILITY="${REPO_VISIBILITY---public}"
-VERSION_FILE=""   # the latest git tag is the only record of the version
+VERSION_FILE=""   # the latest git tag is the record of the version; stamp_packages copies it into PACKAGE_FILES
+PACKAGE_FILES=(rust/Cargo.toml python/pyproject.toml)   # their version = "X.Y.Z" line, so cargo and pip show the release
 
 # ── Switches (true/false; environment overrides; --skip/--only override both) ─
 RUN_TEST="${RUN_TEST-true}"           # scripts/check.sh: gofmt, vet, Go and Python tests, adapter smoke test
@@ -44,6 +45,7 @@ Notes:
     3. test runs scripts/check.sh. The tag is the release: Go tools then run go get github.com/superkeyor/mcpkit@v<version>, and Python tools vendor it with scripts/vendor.py.
     4. REPO_VISIBILITY=--local skips push; --private or --public creates the GitHub repo on the first push.
     5. Every stage skips work that is already done, so a failed run can simply be repeated.
+    6. test and commit write the version into rust/Cargo.toml, python/pyproject.toml and rust/Cargo.lock (PACKAGE_FILES), so cargo and pip show the release, not 0.1.0; the tag stays the record.
 
 Example:
     ./build.sh -n
@@ -161,7 +163,21 @@ preflight() {
 }
 
 # ── Stages ────────────────────────────────────────────────────────────────────
+# The packages' own version fields follow the release (the first version = line of each file), and the
+# Rust lock records it; the test and commit stages both call it, so a run with either stays consistent.
+stamp_packages() {
+    local f
+    for f in "${PACKAGE_FILES[@]}"; do
+        grep -q "^version = \"$VERSION\"$" "$f" && continue
+        run perl -pi -e 's/^version = ".*"$/version = "'"$VERSION"'"/ && ($done = 1) unless $done' "$f"
+    done
+    if [[ $DRY == 0 ]] && ! grep -A1 '^name = "mcpkit"$' rust/Cargo.lock | grep -q "^version = \"$VERSION\"$"; then
+        run cargo update --manifest-path rust/Cargo.toml --offline -p mcpkit --quiet
+    fi
+}
+
 step_test() {
+    stamp_packages
     run scripts/check.sh
 }
 
@@ -169,6 +185,7 @@ step_test() {
 
 
 step_commit() {
+    stamp_packages
     if [[ -z "$(git status --porcelain)" ]]; then echo "   nothing to commit"; return 0; fi
     git status --short
     run git add -A
