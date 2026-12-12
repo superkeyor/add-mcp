@@ -227,7 +227,12 @@ fn parse(v: &str) -> Option<Vec<u64>> {
 
 /// The running executable, symlinks resolved.
 pub fn executable() -> Result<PathBuf> {
-    Ok(std::env::current_exe()?.canonicalize()?)
+    let exe = std::env::current_exe()?.canonicalize()?;
+    // Windows canonical paths carry the \\?\ prefix; a plain path reads better and works the same.
+    Ok(match exe.to_str().and_then(|p| p.strip_prefix(r"\\?\")) {
+        Some(plain) if !plain.starts_with("UNC") => PathBuf::from(plain),
+        _ => exe,
+    })
 }
 
 /// Puts data in place of the executable exe: writes a file beside it and renames it

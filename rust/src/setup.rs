@@ -551,8 +551,9 @@ impl Tool {
                 &mut rep,
             ),
             Ok(o) => {
-                let _ = errw.write_all(&o.stdout);
+                // Progress (stderr) came before the report (stdout).
                 let _ = errw.write_all(&o.stderr);
+                let _ = errw.write_all(&o.stdout);
                 match o.status.code().unwrap_or(EXIT_FAILED) {
                     EXIT_OK => update_done(
                         out,

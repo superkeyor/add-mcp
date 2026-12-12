@@ -83,4 +83,4 @@ The writers handle JSON/JSONC, TOML and YAML and keep comments and other entries
 
 ## Development
 
-`scripts/check.sh` runs the local checks; `./build.sh` tests, commits, tags and pushes (try `./build.sh -n`). The tag is the release: Go tools `go get github.com/superkeyor/mcpkit@vX.Y.Z`, Python tools re-run `scripts/vendor.py`.
+`scripts/check.sh` runs the local checks; `./build.sh` tests, commits, tags and pushes (try `./build.sh -n`). Release mcpkit before building a tool that needs the change: tools build against its newest tag (see AGENTS.md for testing against the checkout, and for a live `update` test). The tag is the release: Go tools `go get github.com/superkeyor/mcpkit@vX.Y.Z`, Python tools re-run `scripts/vendor.py`.
