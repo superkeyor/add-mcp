@@ -1,4 +1,4 @@
-//! The `mcp add` adapter that scripts/smoke.py tests, as cmd/register is for Go:
+//! The `setup mcp` (register) adapter that scripts/smoke.py tests, as cmd/register is for Go:
 //! register CATALOG SERVER COMMAND [LAUNCH_ARG ...] -- [ADD_OPTIONS]
 
 use std::process::ExitCode;

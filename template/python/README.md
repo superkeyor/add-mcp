@@ -16,8 +16,10 @@ uvx mcptemplate setup        # checks, fixes what it can, and adds the MCP serve
 |---|---|
 | `hello [NAME]` | Greet someone (the template's sample) |
 | `doctor` | Check the setup and print the next step for each problem |
-| `setup` | Fix what doctor finds and register the MCP server |
-| `mcp` | Serve MCP on stdio; `mcp add` and `mcp remove` register it in apps |
+| `setup [engine \| mcp]` | Set up the engine and register the MCP server in your apps (alias `install`) |
+| `uninstall [engine \| mcp]` | Remove the MCP server from your apps and undo setup |
+| `update` | Update to the newest release, then set up its engine |
+| `mcp` | Serve MCP on stdio |
 
 ## Test
 

@@ -1,4 +1,4 @@
-"""How MCP clients start a Python tool's server: the launch command that mcp add writes into their configs."""
+"""How MCP clients start a Python tool's server: the launch command that setup mcp writes into their configs."""
 import json
 from importlib import metadata
 from pathlib import Path

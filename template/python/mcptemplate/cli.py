@@ -11,8 +11,10 @@ Usage:
     mcptemplate COMMAND [ARGS]
     hello [NAME]    greet NAME (default: world)
     doctor          check the setup and print the next step for each problem
-    setup           fix what doctor finds and register the MCP server in your apps
-    mcp             serve MCP on stdio; mcp add | mcp remove [CLIENT ...] registers it
+    setup           set up the engine and the MCP server in your apps (alias: install)
+    uninstall       remove the MCP server from your apps and undo setup
+    update          update to the newest release, then set up its engine
+    mcp             serve MCP on stdio
     help            this help; help COMMAND; help guide [SECTION[,SECTION]]
     version         print the version
     -V, --version   print the version
@@ -43,20 +45,18 @@ Example:
     mcptemplate hello Ada
 """,
     "mcp": """\
-Run mcptemplate's MCP server on stdio, or register it in apps.
+Run mcptemplate's MCP server on stdio.
 
 Usage:
     mcptemplate mcp
-    mcptemplate mcp add [CLIENT ...] [--all | --list | --print] [--offline]
-    mcptemplate mcp remove [CLIENT ...] [--all] [--dry-run] [--offline]
     -h, --help    show this help
 
 Notes:
-    1. MCP clients start mcptemplate mcp themselves; mcp add writes that entry into their configs.
-    2. mcptemplate help mcp add shows the options of add; likewise remove.
+    1. MCP clients start mcptemplate mcp themselves; mcptemplate setup mcp writes that entry into their configs.
+    2. mcptemplate uninstall mcp removes it again.
 
 Example:
-    mcptemplate mcp add --list
+    mcptemplate setup mcp --list
 """,
 }
 
@@ -102,7 +102,7 @@ def main(argv=None):
     if argv[0] in ("-V", "--version", "version"):
         print(f"mcptemplate {__version__}")
         return 0
-    # doctor, setup, mcp add, mcp remove and their help come from mcpkit.
+    # doctor, setup (install), uninstall and their help come from mcpkit.
     from .checks import tool
     code = tool().handle(argv)
     if code is not None:

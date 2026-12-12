@@ -78,6 +78,9 @@ step_build() {
     local brew_opt=/opt/homebrew/opt
     local PATH="$HOME/.cargo/bin:$brew_opt/rustup/bin:$PATH:$brew_opt/llvm/bin"
     local target os arch triple exe out
+    # update's release source (src/setup.rs reads it at compile time): this repo's GitHub releases, none in local mode.
+    export MCPKIT_RELEASE_SOURCE="$GITHUB_USER/$REPO_NAME"
+    local_mode && MCPKIT_RELEASE_SOURCE=""
     run rm -rf dist
     run mkdir -p dist
     for target in "${TARGETS[@]}"; do

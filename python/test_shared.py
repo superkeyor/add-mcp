@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from mcpkit import guide, server
-from mcpkit.doctor import Check, Tool, OK, EXIT_OK, EXIT_FAILED
+from mcpkit.doctor import Check, Tool, OK, EXIT_OK, EXIT_FAILED, EXIT_USAGE
 
 BUNDLE = Path(__file__).resolve().parents[1] / "clients.json"
 
@@ -57,8 +57,9 @@ class HandleTest(unittest.TestCase):
             self.assertIsNone(self.handle(*args)[0], args)
 
     def test_help(self):
-        for args, want in {"help doctor": "demo doctor", "setup --help": "demo setup", "help mcp add": "demo mcp add",
-                           "help mcp remove": "demo mcp remove"}.items():
+        for args, want in {"help doctor": "demo doctor", "setup --help": "demo setup [engine | mcp]",
+                           "help install": "demo setup [engine | mcp]", "install -h": "demo install ...",
+                           "help uninstall": "demo uninstall [engine | mcp]"}.items():
             code, out, _ = self.handle(*args.split())
             self.assertEqual(code, EXIT_OK, args)
             self.assertIn(want, out, args)
@@ -67,15 +68,25 @@ class HandleTest(unittest.TestCase):
         code, out, _ = self.handle("doctor")
         self.assertEqual(code, EXIT_FAILED)       # Cursor is detected and demo is not registered there yet
         self.assertIn("Backend", out)
-        code, _, err = self.handle("mcp", "add", "cursor", "--offline")
+        code, _, err = self.handle("install", "mcp", "cursor", "-y", "--offline")
         self.assertEqual(code, EXIT_OK, err)
         self.assertIn('"demo"', (self.home / ".cursor" / "mcp.json").read_text())
-        self.assertEqual(self.handle("mcp", "remove", "cursor", "--offline")[0], EXIT_OK)
+        self.assertEqual(self.handle("uninstall", "mcp", "cursor", "--offline")[0], EXIT_OK)
         self.assertNotIn('"demo"', (self.home / ".cursor" / "mcp.json").read_text())
         bad = Tool("Bad Name", ["/opt/demo"], None, BUNDLE)
         err = io.StringIO()
-        self.assertEqual(bad.handle(["mcp", "add", "cursor"], io.StringIO(""), io.StringIO(), err), EXIT_FAILED)
+        self.assertEqual(bad.handle(["uninstall", "mcp", "cursor"], io.StringIO(""), io.StringIO(), err), EXIT_FAILED)
         self.assertTrue(err.getvalue().startswith("Bad Name: "))
+
+    def test_retired_and_bad_arguments(self):
+        for args, want in {"mcp add cursor": "demo setup mcp", "mcp remove": "demo uninstall mcp",
+                           "help mcp add": "demo setup mcp", "setup --no-mcp": "unknown argument",
+                           "setup engine x": "not engine", "setup --list -y": "--list takes",
+                           "uninstall --list": "unknown argument", "uninstall --json": "unknown argument",
+                           "setup --print -y": "--print takes"}.items():
+            code, _, err = self.handle(*args.split())
+            self.assertEqual(code, EXIT_USAGE, args)
+            self.assertIn(want, err, args)
 
 
 class GuideTest(unittest.TestCase):

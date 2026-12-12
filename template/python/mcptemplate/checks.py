@@ -1,5 +1,5 @@
-"""mcptemplate's own doctor checks and fixes; mcpkit adds MCP registration and runs mcptemplate doctor, setup,
-mcp add and mcp remove."""
+"""mcptemplate's own (engine) doctor checks and fixes; mcpkit adds MCP registration and runs mcptemplate doctor,
+setup, uninstall and update."""
 import platform
 
 from . import __version__
@@ -14,4 +14,4 @@ def checks(scope=None):
 
 def tool():
     """What mcpkit runs the shared commands for."""
-    return Tool("mcptemplate", launcher("mcptemplate"), checks)
+    return Tool("mcptemplate", launcher("mcptemplate"), checks, package="mcptemplate", version=__version__)

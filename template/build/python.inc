@@ -12,11 +12,12 @@ RUN_BUILD="${RUN_BUILD-true}"         # sdist and wheel into dist/
 RUN_COMMIT="${RUN_COMMIT-true}"       # git add -A + commit (after the build succeeded)
 RUN_TAG="${RUN_TAG-true}"             # v<version>
 RUN_PUSH="${RUN_PUSH-true}"           # push commits and tags to GitHub
-RUN_PUBLISH="${RUN_PUBLISH-true}"     # PyPI upload, then run the published version once (irreversible: last)
-# No test stage: tests run each time the code changes (AGENTS.md). No sign, deploy or release stage.
+RUN_PUBLISH="${RUN_PUBLISH-true}"     # PyPI upload, then run the published version once (irreversible)
+RUN_DEPLOY="${RUN_DEPLOY-true}"       # this machine: uv tool install the published version, then setup engine -y
+# No test stage: tests run each time the code changes (AGENTS.md). No sign or release stage.
 # ──────────────────────────────────────────────────────────────────────────────
 
-STAGES=(build commit tag push publish)
+STAGES=(build commit tag push publish deploy)
 REPO_URL="git@github.com:$GITHUB_USER/$REPO_NAME.git"
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
@@ -38,15 +39,18 @@ Usage:
     -h, --help        show this help
 
 Notes:
-    1. Stages run in this order: build, commit, tag, push, publish. All are on by default (switches at the top of the script), so a plain run is a real release: try -n first.
+    1. Stages run in this order: build, commit, tag, push, publish, deploy. All are on by default (switches at the top of the script), so a plain run is a real release: try -n first.
     2. The version is decided before any stage: --version, else the version in pyproject.toml bumped by one patch (patch 9 rolls to the next minor: 0.1.9 -> 0.2.0; minor 9 and patch 9 to the next major). A version ahead of the latest tag is reused, and nothing is bumped when HEAD is tagged and clean (then --only publish finishes an interrupted release).
     3. build writes the version into pyproject.toml and builds a fresh sdist and universal wheel into dist/. It runs no tests: they run each time the code changes (see AGENTS.md).
     4. publish uploads with UV_PUBLISH_TOKEN, otherwise the ~/.pypirc [pypi] token; files already on PyPI are skipped. The credentials are checked before anything changes. An uploaded version cannot be rolled back.
     5. Before pushing or publishing, requires main to contain origin/main. REPO_VISIBILITY=--private or --public creates the GitHub repo on the first push; --local skips push (PyPI still publishes).
     6. Every stage skips work that is already done, so a failed run can simply be repeated.
-    7. build first vendors the latest mcpkit release (doctor, setup, mcp add/remove; its newest tag on GitHub) into
+    7. build first vendors the latest mcpkit release (doctor, setup, uninstall, update; its newest tag on GitHub) into
        mcptemplate/_mcpkit with that release's scripts/vendor.py, which records the tag's commit in mcptemplate/_mcpkit/UPSTREAM and
        changes nothing when it is current. MCPKIT_UPDATE=false keeps the vendored copy (offline, or an unreleased mcpkit).
+    8. deploy installs the published version on this machine as a uv tool (uv tool install --force mcptemplate==VERSION,
+       from PyPI, so mcptemplate update keeps working), then runs mcptemplate setup engine --yes (exit 3 is a warning).
+       It is how the author updates; users run mcptemplate update. --skip deploy turns it off.
 
 Example:
     bash build.sh -n
@@ -150,3 +154,19 @@ step_publish() {
     exit 1
 }
 # @end step_publish
+# @build step_deploy
+step_deploy() {
+    if [[ $DRY == 1 ]]; then
+        printf '   would uv tool install --force mcptemplate==%s, then mcptemplate setup engine --yes\n' "$VERSION"
+        return 0
+    fi
+    run uv tool install --quiet --force "mcptemplate==$VERSION"
+    local rc=0
+    "$(uv tool dir --bin)/mcptemplate" setup engine --yes || rc=$?
+    case $rc in
+        0) ;;
+        3) echo "   warning: mcptemplate setup engine still needs you (see above)" >&2 ;;
+        *) echo "build.sh: mcptemplate setup engine failed (exit $rc)" >&2; exit 1 ;;
+    esac
+}
+# @end step_deploy

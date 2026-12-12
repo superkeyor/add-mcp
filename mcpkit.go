@@ -10,10 +10,14 @@ import _ "embed"
 //go:embed clients.json
 var Catalog []byte
 
-// Help texts of TOOL setup and TOOL doctor, shared with the Python port.
+// Help texts of TOOL setup, TOOL uninstall, TOOL update and TOOL doctor, shared with the Python and Rust ports.
 var (
 	//go:embed python/mcpkit/usage/setup.txt
 	SetupUsage string
+	//go:embed python/mcpkit/usage/uninstall.txt
+	UninstallUsage string
+	//go:embed python/mcpkit/usage/update.txt
+	UpdateUsage string
 	//go:embed python/mcpkit/usage/doctor.txt
 	DoctorUsage string
 )

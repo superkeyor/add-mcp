@@ -1,0 +1,23 @@
+Update TOOL to its newest release, then bring its engine in line with it.
+
+Usage:
+    TOOL update [options]
+    --dry-run   only check: show the installed and the newest version
+    -y, --yes   update without asking
+    --json      print the result as JSON
+    -h, --help  show this help
+
+Notes:
+    1. TOOL setup keeps the version you have working; TOOL update moves to a newer one, then runs its TOOL setup engine -y.
+    2. A local build has no published releases: update says so and changes nothing; rebuild it instead.
+    3. A private repository's releases need GH_TOKEN (or GITHUB_TOKEN) in the environment.
+    4. The download is checked against its published SHA-256 before it replaces TOOL.
+    5. Running MCP servers keep the old version until their app restarts them.
+    6. Exit status: 0 up to date or updated, 1 failure, 3 --dry-run found an update, or setup still needs you.
+
+Example:
+    TOOL update --dry-run
+    TOOL update -y
+
+See also:
+    TOOL setup, TOOL uninstall

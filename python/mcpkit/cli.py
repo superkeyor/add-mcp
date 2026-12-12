@@ -194,7 +194,7 @@ def prompt(text):
 
 
 def add(server, launch, args, bundle):
-    parser = argparse.ArgumentParser(prog=f"{server} mcp add", description="Set up this MCP server in your apps.")
+    parser = argparse.ArgumentParser(prog=f"{server} setup mcp", description="Set up this MCP server in your apps.")
     parser.add_argument("clients", metavar="CLIENT", nargs="*", help="client names. Omit to choose detected apps")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--all", action="store_true", help="register with all detected supported apps")
@@ -236,7 +236,7 @@ def add(server, launch, args, bundle):
             return 0
     names = options.clients
     if guided and found:
-        selection = prompt("\nChoose numbers, all, or Enter to cancel: ")
+        selection = prompt("\nChoose numbers, all, or Enter to skip: ")
         if not selection:
             return 0
         if selection == "all":
@@ -288,13 +288,13 @@ REMOVE_NOTES = """Notes:
     4. The entry is removed by name, also when it launches a different SERVER build.
 
 Example:
-    SERVER mcp remove cursor codex
+    SERVER uninstall mcp cursor codex
 """
 
 
 def remove(server, args, bundle):
     parser = argparse.ArgumentParser(
-        prog=f"{server} mcp remove", description="Remove this MCP server from your apps.",
+        prog=f"{server} uninstall mcp", description="Remove this MCP server from your apps.",
         epilog=REMOVE_NOTES.replace("SERVER", server), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("clients", metavar="CLIENT", nargs="*", help="client names. Omit to choose from a list")
     parser.add_argument("--all", action="store_true", help="remove it from every app where it is registered")
@@ -333,7 +333,7 @@ def remove(server, args, bundle):
             return 0
         for index, name in enumerate(present, 1):
             print(f"  {index}. {name}\n     {paths[name]}")
-        selection = prompt("\nChoose numbers, all, or Enter to cancel: ")
+        selection = prompt("\nChoose numbers, all, or Enter to skip: ")
         if not selection:
             return 0
         if selection == "all":
@@ -350,7 +350,7 @@ def remove(server, args, bundle):
     for name in names:
         path = paths.get(name)
         if path is None:
-            hint = "manual setup; remove the entry by hand" if name in entries else f"unknown client; see {server} mcp add --list"
+            hint = "manual setup; remove the entry by hand" if name in entries else f"unknown client; see {server} setup mcp --list"
             print(f"{name}: {hint}", file=sys.stderr)
             failed = True
             continue

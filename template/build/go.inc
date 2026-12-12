@@ -82,13 +82,16 @@ step_test() {
 step_build() {
     run rm -rf dist
     run mkdir -p dist
+    # update's release source: this repo's GitHub releases, none in local mode.
+    local source="$GITHUB_USER/$REPO_NAME"
+    local_mode && source=""
     local target os arch out
     for target in "${TARGETS[@]}"; do
         os="${target%/*}" arch="${target#*/}"
         out="dist/mcptemplate-$os-$arch"
         [[ "$os" == windows ]] && out+=".exe"
         CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
-            run go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$out" .
+            run go build -trimpath -ldflags "-s -w -X main.version=$VERSION -X main.releaseSource=$source" -o "$out" .
         if [[ $DRY == 0 ]]; then printf '   built %s\n' "$out"; fi
     done
     # Portable checksums: sha256sum on Linux, shasum on macOS.

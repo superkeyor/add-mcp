@@ -1,25 +1,31 @@
-Check TOOL's setup, offer to fix each problem, check again, and summarize.
+Set up TOOL: its engine, then its MCP server in your apps; check again and summarize.
 
 Usage:
-    TOOL setup [CLIENT ...] [options]
-    CLIENT      register in these apps (default: every detected app; see TOOL mcp add --list)
+    TOOL setup [engine | mcp] [CLIENT ...] [options]
+    TOOL install ...  same as TOOL setup
+    engine      only the engine: what TOOL needs to run, at the version this TOOL is tested with
+    mcp         only the MCP server's entry in your apps
+    CLIENT      register in these apps (default: choose from the detected apps; with -y, all of them)
+    --list      show the detected and supported apps, and change nothing
+    --print     show the entry to add by hand (with CLIENT: as that app needs it)
     --dry-run   show the checks and the fixes setup would make, without changing anything
-    -y, --yes   make every fix without asking
+    -y, --yes   make every fix and register in every detected app, without asking
     --json      print the final report as JSON
-    --no-mcp    skip MCP registration
     --offline   use a cached or bundled list of apps (no network)
     -h, --help  show this help
 
 Notes:
-    1. The checks are TOOL doctor's. A fix runs only after you agree, or with --yes.
-    2. A step only you can do, such as granting a permission, is listed with where to do it.
-    3. Exit status: 0 all checks pass, 1 a fix failed, 3 something still needs you.
-    4. A second run changes nothing that already passes.
-    5. An existing TOOL entry that launches something else is kept: TOOL mcp add CLIENT shows it and asks.
-    6. Questions and fix progress go to stderr, the report to stdout.
+    1. With no engine or mcp, setup does both: the engine first, then the MCP apps.
+    2. Without -y, setup asks before each engine fix, then lists the detected apps to choose from (Enter skips).
+    3. The checks are TOOL doctor's. A step only you can do, such as granting a permission, is listed with where to do it.
+    4. An existing TOOL entry that launches something else is kept; setup asks before replacing it, -y never does.
+    5. Exit status: 0 all checks pass, 1 a fix failed, 3 something still needs you. A second run changes nothing.
+    6. Questions and fix progress go to stderr, the report to stdout. TOOL uninstall undoes setup.
 
 Example:
     TOOL setup --dry-run
+    TOOL setup -y
+    TOOL setup mcp codex cursor
 
 See also:
-    TOOL doctor, TOOL mcp add, TOOL mcp remove
+    TOOL doctor, TOOL uninstall

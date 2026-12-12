@@ -21,7 +21,7 @@ import (
 const removeUsage = `Remove this MCP server from your apps.
 
 Usage:
-    TOOL mcp remove [CLIENT ...] [--all] [--dry-run] [--offline]
+    TOOL uninstall mcp [CLIENT ...] [--all] [--dry-run] [--offline]
     --all       remove it from every app where it is registered
     --dry-run   show what would be removed, without writing
     --offline   use a cached or bundled list of apps (no network)
@@ -34,10 +34,10 @@ Notes:
     4. The entry is removed by name, also when it launches a different TOOL build.
 
 Example:
-    TOOL mcp remove cursor codex
+    TOOL uninstall mcp cursor codex
 `
 
-// Remove handles arguments following "mcp remove".
+// Remove handles the MCP part of "uninstall": [CLIENT ...] [--all] [--dry-run] [--offline].
 func Remove(ctx context.Context, name string, args []string, bundle []byte, in io.Reader, out, notice io.Writer) error {
 	if !idPattern.MatchString(name) {
 		return errors.New("invalid server name")
@@ -87,7 +87,7 @@ func Remove(ctx context.Context, name string, args []string, bundle []byte, in i
 		for i, id := range registered {
 			fmt.Fprintf(out, "  %d. %s\n     %s\n", i+1, id, found.targets[id].path)
 		}
-		fmt.Fprint(out, "\nChoose numbers, all, or Enter to cancel: ")
+		fmt.Fprint(out, "\nChoose numbers, all, or Enter to skip: ")
 		line, err := bufio.NewReader(in).ReadString('\n')
 		if err != nil && err != io.EOF {
 			return err
@@ -120,7 +120,7 @@ func Remove(ctx context.Context, name string, args []string, bundle []byte, in i
 	for _, id := range names {
 		t, ok := found.targets[id]
 		if !ok {
-			errs = append(errs, fmt.Errorf("unknown client %q; see %s mcp add --list", id, name))
+			errs = append(errs, fmt.Errorf("unknown client %q; see %s setup mcp --list", id, name))
 			continue
 		}
 		if !supported(t.c) {

@@ -6,7 +6,6 @@ import (
 	"io"
 	"strings"
 
-	"github.com/superkeyor/mcpkit"
 	"github.com/superkeyor/mcpkit/register"
 )
 
@@ -14,14 +13,12 @@ import (
 // supported app, and offers to add the missing ones. Entries that launch something
 // else are reported, never replaced here.
 func (t Tool) registration(ctx context.Context, clients []string, offline bool, notice io.Writer) Check {
-	c := Check{Name: "MCP registration"}
-	if t.Catalog == nil {
-		t.Catalog = mcpkit.Catalog
-	}
+	c := Check{Name: registrationName}
+	t.Catalog = t.catalog()
 	apps, err := register.Lookup(ctx, t.Name, t.Command, t.Launch, t.Catalog, offline, notice)
 	if err != nil {
 		c.Status, c.Detail = Fail, err.Error()
-		c.Hint = fmt.Sprintf("%s mcp add --print shows the entry to add by hand", t.invoke())
+		c.Hint = fmt.Sprintf("%s setup mcp --print shows the entry to add by hand", t.invoke())
 		return c
 	}
 	byID := map[string]register.App{}
@@ -42,7 +39,7 @@ func (t Tool) registration(ctx context.Context, clients []string, offline bool, 
 	}
 	if len(want) == 0 && len(unknown) == 0 {
 		c.Status, c.Detail = Warn, "no supported app detected"
-		c.Hint = fmt.Sprintf("%s mcp add --list shows the supported apps; %s mcp add --print the entry to add by hand", t.invoke(), t.invoke())
+		c.Hint = fmt.Sprintf("%s setup mcp --list shows the supported apps; %s setup mcp --print the entry to add by hand", t.invoke(), t.invoke())
 		return c
 	}
 	var configured, missing, different, unreadable []string
@@ -55,14 +52,14 @@ func (t Tool) registration(ctx context.Context, clients []string, offline bool, 
 			missing = append(missing, a.ID)
 		case register.Different(a.State):
 			different = append(different, a.ID)
-			hints = append(hints, fmt.Sprintf("%s mcp add %s shows the existing entry (%s) and asks before replacing it", t.invoke(), a.ID, a.State))
+			hints = append(hints, fmt.Sprintf("%s setup mcp lets you choose %s, shows its existing entry (%s) and asks before replacing it", t.invoke(), a.ID, a.State))
 		default:
 			unreadable = append(unreadable, a.ID)
 			hints = append(hints, fmt.Sprintf("fix or check %s, then run setup again", a.Path))
 		}
 	}
 	if len(unknown) > 0 {
-		hints = append(hints, fmt.Sprintf("%s mcp add --list shows the app names", t.invoke()))
+		hints = append(hints, fmt.Sprintf("%s setup mcp --list shows the app names", t.invoke()))
 	}
 	var parts []string
 	for _, p := range []struct {

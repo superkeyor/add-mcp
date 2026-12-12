@@ -108,13 +108,98 @@ func TestPartialSuccessThenNoChange(t *testing.T) {
 
 func TestAnswersDecideEachFix(t *testing.T) {
 	home, tool, backend := fixture(t)
-	// Enter accepts the backend; end of input declines registration.
+	// Enter accepts the backend; end of input skips the app list.
 	rep, code, progress := setup(t, tool, "\n")
-	if code != ExitRemaining || !*backend || len(rep.Fixed) != 1 || len(rep.Declined) != 1 || !strings.Contains(progress, "[Y/n]") {
+	if code != ExitRemaining || !*backend || len(rep.Fixed) != 1 || !strings.Contains(progress, "[Y/n]") ||
+		!strings.Contains(progress, "Detected apps") || !strings.Contains(progress, "1. cursor (Available)") {
 		t.Fatal(code, rep, progress)
 	}
 	if _, err := os.Stat(filepath.Join(home, ".cursor", "mcp.json")); !os.IsNotExist(err) {
-		t.Fatal("declined fix ran", err)
+		t.Fatal("skipped registration ran", err)
+	}
+}
+
+func TestWizardChoosesApps(t *testing.T) {
+	home, tool, backend := fixture(t)
+	// n declines the backend; 1 picks cursor from the detected apps.
+	rep, code, progress := setup(t, tool, "n\n1\n")
+	if code != ExitRemaining || *backend || len(rep.Declined) != 1 || status(rep, "MCP registration") != OK {
+		t.Fatal(code, rep, progress)
+	}
+	if len(rep.Fixed) != 1 || rep.Fixed[0] != "Register demo: registered in cursor" {
+		t.Fatal(rep.Fixed)
+	}
+	if config, err := os.ReadFile(filepath.Join(home, ".cursor", "mcp.json")); err != nil || !strings.Contains(string(config), `"demo"`) {
+		t.Fatal(string(config), err)
+	}
+	// Again: nothing to fix; the list shows cursor configured and Enter skips.
+	rep, _, progress = setup(t, tool, "n\n\n")
+	if len(rep.Fixed) != 0 || !strings.Contains(progress, "cursor (Already configured)") {
+		t.Fatal(rep, progress)
+	}
+}
+
+func TestScopes(t *testing.T) {
+	home, tool, backend := fixture(t)
+	rep, _, _ := setup(t, tool, "", "engine", "-y")
+	if !*backend || status(rep, "MCP registration") != "missing" || status(rep, "Backend") != OK {
+		t.Fatal(rep)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".cursor", "mcp.json")); !os.IsNotExist(err) {
+		t.Fatal("setup engine registered", err)
+	}
+	rep, code, _ := setup(t, tool, "", "mcp", "-y")
+	if code != ExitOK || len(rep.Checks) != 1 || status(rep, "MCP registration") != OK {
+		t.Fatal(code, rep)
+	}
+}
+
+func TestListAndPrint(t *testing.T) {
+	_, tool, _ := fixture(t)
+	var out, errw bytes.Buffer
+	if code := tool.Setup(context.Background(), []string{"mcp", "--list", "--offline"}, strings.NewReader(""), &out, &errw); code != ExitOK ||
+		!strings.Contains(out.String(), "Detected apps") || !strings.Contains(out.String(), "cursor (Available)") {
+		t.Fatal(code, out.String(), errw.String())
+	}
+	out.Reset()
+	if code := tool.Setup(context.Background(), []string{"--print"}, strings.NewReader(""), &out, &errw); code != ExitOK ||
+		!strings.Contains(out.String(), `"/opt/demo"`) {
+		t.Fatal(code, out.String())
+	}
+}
+
+func TestUninstall(t *testing.T) {
+	home, tool, backend := fixture(t)
+	setup(t, tool, "", "-y")
+	removed := 0
+	tool.Removals = func(context.Context) []Check {
+		if !*backend {
+			return []Check{{Name: "Backend", Status: OK, Detail: "not installed"}, {Name: "Screen Recording", Status: Info, Hint: "System Settings"}}
+		}
+		return []Check{{Name: "Backend", Status: Warn, Detail: "installed", Fix: &Fix{Action: "Remove the backend",
+			Run: func(context.Context, io.Writer) error { *backend = false; removed++; return nil }}}}
+	}
+	uninstall := func(in string, args ...string) (int, string) {
+		var out, errw bytes.Buffer
+		code := tool.Uninstall(context.Background(), args, strings.NewReader(in), &out, &errw)
+		return code, out.String() + errw.String()
+	}
+	if code, text := uninstall("", "--dry-run", "--offline"); code != ExitRemaining || !*backend || !strings.Contains(text, "cursor: would be removed") ||
+		!strings.Contains(text, "would: Remove the backend") {
+		t.Fatal(code, text)
+	}
+	// Without -y: the MCP apps are a list to choose from (end of input skips), the engine asks.
+	if code, text := uninstall("", "--offline"); code != ExitOK || !*backend || !strings.Contains(text, "1. cursor") || !strings.Contains(text, "Declined: Remove the backend") {
+		t.Fatal(code, text)
+	}
+	if code, text := uninstall("", "-y", "--offline"); code != ExitOK || *backend || removed != 1 || !strings.Contains(text, "Removed: Remove the backend") {
+		t.Fatal(code, text)
+	}
+	if config, _ := os.ReadFile(filepath.Join(home, ".cursor", "mcp.json")); strings.Contains(string(config), `"demo"`) {
+		t.Fatal("entry left", string(config))
+	}
+	if code, text := uninstall("", "-y", "--offline"); code != ExitOK || removed != 1 || !strings.Contains(text, "not registered in any") {
+		t.Fatal("second run", code, text)
 	}
 }
 
@@ -125,11 +210,11 @@ func TestFailedFixAndAllPassing(t *testing.T) {
 		return []Check{{Name: "Bridge", Status: Fail, Fix: &Fix{Action: "Start the bridge",
 			Run: func(context.Context, io.Writer) error { return errors.New("port taken") }}}}
 	}
-	if rep, code, _ := setup(t, tool, "", "-y", "--no-mcp"); code != ExitFailed || len(rep.Failed) != 1 || status(rep, "MCP registration") != "missing" {
+	if rep, code, _ := setup(t, tool, "", "engine", "-y"); code != ExitFailed || len(rep.Failed) != 1 || status(rep, "MCP registration") != "missing" {
 		t.Fatal(code, rep)
 	}
 	tool.Checks = func(ctx context.Context) []Check { return own(ctx)[:1] }
-	if rep, code, _ := setup(t, tool, "", "-y", "cursor"); code != ExitOK || len(rep.Fixed) != 2 {
+	if rep, code, _ := setup(t, tool, "", "mcp", "-y", "cursor"); code != ExitOK || len(rep.Fixed) != 1 {
 		t.Fatal(code, rep)
 	}
 }
@@ -146,7 +231,7 @@ func TestDifferentEntryIsKept(t *testing.T) {
 		t.Fatal(code, rep)
 	}
 	for _, c := range rep.Checks {
-		if c.Name == "MCP registration" && (c.Fix != nil || !strings.Contains(c.Hint, "demo mcp add cursor")) {
+		if c.Name == "MCP registration" && (c.Fix != nil || !strings.Contains(c.Hint, "demo setup mcp lets you choose cursor")) {
 			t.Fatal(c)
 		}
 	}
@@ -191,10 +276,10 @@ func TestDoctorAndUsage(t *testing.T) {
 		}
 	}
 	out.Reset()
-	if code := tool.Setup(context.Background(), []string{"--help"}, strings.NewReader(""), &out, &errw); code != ExitOK || !strings.Contains(out.String(), "demo setup [CLIENT ...]") {
+	if code := tool.Setup(context.Background(), []string{"--help"}, strings.NewReader(""), &out, &errw); code != ExitOK || !strings.Contains(out.String(), "demo setup [engine | mcp] [CLIENT ...]") {
 		t.Fatal(code, out.String())
 	}
-	if code := tool.Setup(context.Background(), []string{"--no-mcp", "cursor"}, strings.NewReader(""), &out, &errw); code != ExitUsage {
+	if code := tool.Setup(context.Background(), []string{"engine", "cursor"}, strings.NewReader(""), &out, &errw); code != ExitUsage {
 		t.Fatal(code)
 	}
 }
@@ -217,7 +302,7 @@ func TestInvokeNamesTheCommand(t *testing.T) {
 	}
 	out.Reset()
 	tool.Setup(context.Background(), []string{"-h"}, strings.NewReader(""), &out, io.Discard)
-	if !strings.Contains(out.String(), "    demo -p dev setup [CLIENT ...]") {
+	if !strings.Contains(out.String(), "    demo -p dev setup [engine | mcp] [CLIENT ...]") {
 		t.Fatal(out.String())
 	}
 }

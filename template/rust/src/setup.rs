@@ -1,5 +1,5 @@
 //! mcptemplate's own doctor checks and fixes; mcpkit adds MCP registration and runs
-//! `mcptemplate doctor`, `mcptemplate setup`, `mcptemplate mcp add` and `mcp remove`.
+//! `mcptemplate doctor`, `mcptemplate setup`, `mcptemplate uninstall` and `mcptemplate update`.
 
 use mcpkit::setup::{Check, INFO, Tool};
 use std::sync::Arc;
@@ -11,6 +11,9 @@ pub fn tool() -> Tool {
         .unwrap_or_else(|_| "mcptemplate".into());
     let mut t = Tool::new("mcptemplate", &exe, &["mcp"]);
     t.checks = Some(Arc::new(checks));
+    t.version = env!("CARGO_PKG_VERSION").into();
+    // build.sh sets it for a published build; empty (a local build) leaves update alone.
+    t.release = option_env!("MCPKIT_RELEASE_SOURCE").unwrap_or("").into();
     t
 }
 

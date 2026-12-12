@@ -3,7 +3,7 @@ name = "mcpkit"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
-description = "Shared mcp add, mcp remove, doctor and setup commands for local stdio MCP servers"
+description = "Shared doctor, setup, uninstall and update commands for local stdio MCP servers"
 license = "Apache-2.0"
 publish = false
 

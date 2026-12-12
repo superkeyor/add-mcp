@@ -9,8 +9,10 @@ Usage:
     mcptemplate COMMAND [ARGS]
     hello [NAME]    greet NAME (default: world)
     doctor          check the setup and print the next step for each problem
-    setup           fix what doctor finds and register the MCP server in your apps
-    mcp             serve MCP on stdio; mcp add | mcp remove [CLIENT ...] registers it
+    setup           set up the engine and the MCP server in your apps (alias: install)
+    uninstall       remove the MCP server from your apps and undo setup
+    update          update to the newest release, then set up its engine
+    mcp             serve MCP on stdio
     help            this help; help COMMAND; help guide [SECTION[,SECTION]]
     version         print the version
     -V, --version   print the version
@@ -45,20 +47,18 @@ Example:
     ),
     (
         &["mcp"],
-        r#"Run mcptemplate's MCP server on stdio, or register it in apps.
+        r#"Run mcptemplate's MCP server on stdio.
 
 Usage:
     mcptemplate mcp
-    mcptemplate mcp add [CLIENT ...] [--all | --list | --print] [--offline]
-    mcptemplate mcp remove [CLIENT ...] [--all] [--dry-run] [--offline]
     -h, --help    show this help
 
 Notes:
-    1. MCP clients start mcptemplate mcp themselves; mcp add writes that entry into their configs.
-    2. mcptemplate help mcp add shows the options of add; likewise remove.
+    1. MCP clients start mcptemplate mcp themselves; mcptemplate setup mcp writes that entry into their configs.
+    2. mcptemplate uninstall mcp removes it again.
 
 Example:
-    mcptemplate mcp add --list
+    mcptemplate setup mcp --list
 "#,
     ),
 ];
@@ -105,7 +105,7 @@ pub fn run(args: &[String]) -> Outcome {
         "-V" | "--version" | "version" => return version(),
         _ => {}
     }
-    // doctor, setup, mcp add, mcp remove and their help come from mcpkit.
+    // doctor, setup (install), uninstall and their help come from mcpkit.
     if let Some(code) =
         crate::setup::tool().handle(args, None, &mut std::io::stdout(), &mut std::io::stderr())
     {

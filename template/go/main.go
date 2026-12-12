@@ -9,8 +9,9 @@ import (
 	"os"
 )
 
-// version is set at build time (build.sh: -ldflags "-X main.version=...").
-var version = "dev"
+// version and releaseSource are set at build time (build.sh: -ldflags "-X main.version=...");
+// releaseSource is the GitHub owner/repo whose releases update installs, empty for a local build.
+var version, releaseSource = "dev", ""
 
 // Exit statuses: 0 ok, 1 failure, 2 usage (3, setup still needs the user, comes from mcpkit).
 const (
@@ -37,7 +38,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		fmt.Fprintf(out, "mcptemplate %s\n", version)
 		return exitOK
 	}
-	// doctor, setup, mcp add, mcp remove and their help come from mcpkit.
+	// doctor, setup (install), uninstall and their help come from mcpkit.
 	if code, ok := tool().Handle(ctx, args, in, out, errw); ok {
 		return code
 	}

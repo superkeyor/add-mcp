@@ -1,4 +1,4 @@
-//! `TOOL mcp add` and `TOOL mcp remove`: install or remove one local stdio server's entry
+//! The MCP parts of `TOOL setup` and `TOOL uninstall`: install or remove one local stdio server's entry
 //! in detected user-level clients, and read their state without changing anything.
 
 use crate::catalog::{Client, destination, load, supported, valid_name};
@@ -13,10 +13,10 @@ use std::path::{Path, PathBuf};
 const USAGE: &str = "Set up this MCP server in your apps.
 
 Usage:
-    TOOL mcp add [CLIENT ...] [--offline]
-    TOOL mcp add --all [--offline]
-    TOOL mcp add --list [--offline]
-    TOOL mcp add [CLIENT] --print [--offline]
+    TOOL setup mcp [CLIENT ...] [--offline]
+    TOOL setup mcp --all [--offline]
+    TOOL setup mcp --list [--offline]
+    TOOL setup mcp [CLIENT] --print [--offline]
     -h, --help  show this help
 
 Notes:
@@ -25,13 +25,13 @@ Notes:
     3. --offline uses a cached or bundled list. No network access is needed.
 
 Example:
-    TOOL mcp add codex cursor
+    TOOL setup mcp codex cursor
 ";
 
 const REMOVE_USAGE: &str = "Remove this MCP server from your apps.
 
 Usage:
-    TOOL mcp remove [CLIENT ...] [--all] [--dry-run] [--offline]
+    TOOL uninstall mcp [CLIENT ...] [--all] [--dry-run] [--offline]
     --all       remove it from every app where it is registered
     --dry-run   show what would be removed, without writing
     --offline   use a cached or bundled list of apps (no network)
@@ -44,7 +44,7 @@ Notes:
     4. The entry is removed by name, also when it launches a different TOOL build.
 
 Example:
-    TOOL mcp remove cursor codex
+    TOOL uninstall mcp cursor codex
 ";
 
 /// One client this platform's writers support, and the state of a server's entry in it.
@@ -315,7 +315,7 @@ fn joined(errs: Vec<String>) -> Result<()> {
     }
 }
 
-/// `TOOL mcp add ARGS`: name is the server, command and launch what clients run.
+/// The MCP part of `TOOL setup`: name is the server, command and launch what clients run.
 /// bundle is the catalog the tool ships ([`crate::CATALOG`]).
 #[allow(clippy::too_many_arguments)] // the same parameters as the Go port
 pub fn run(
@@ -383,7 +383,7 @@ pub fn run(
         }
     }
     if guided && !found.detected.is_empty() {
-        let _ = write!(out, "\nChoose numbers, all, or Enter to cancel: ");
+        let _ = write!(out, "\nChoose numbers, all, or Enter to skip: ");
         let _ = out.flush();
         names = choose(input, &found.detected)?;
         if names.is_empty() {
@@ -446,7 +446,7 @@ pub fn run(
     joined(errs)
 }
 
-/// `TOOL mcp remove ARGS`.
+/// The MCP part of `TOOL uninstall`.
 pub fn remove(
     name: &str,
     args: &[String],
@@ -499,7 +499,7 @@ pub fn remove(
                 found.targets[id].path.display()
             );
         }
-        let _ = write!(out, "\nChoose numbers, all, or Enter to cancel: ");
+        let _ = write!(out, "\nChoose numbers, all, or Enter to skip: ");
         let _ = out.flush();
         names = choose(input, &registered)?;
         if names.is_empty() {
@@ -518,7 +518,7 @@ pub fn remove(
     for id in &names {
         let Some(t) = found.targets.get(id) else {
             errs.push(format!(
-                "unknown client \"{id}\"; see {name} mcp add --list"
+                "unknown client \"{id}\"; see {name} setup mcp --list"
             ));
             continue;
         };

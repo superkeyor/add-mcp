@@ -1,0 +1,25 @@
+Remove TOOL's MCP server from your apps and undo what TOOL setup installed.
+
+Usage:
+    TOOL uninstall [engine | mcp] [CLIENT ...] [options]
+    engine      only what setup installed for the engine
+    mcp         only the MCP server's entry in your apps
+    CLIENT      remove it from these apps (default: choose from the apps where it is registered; with -y, all)
+    --dry-run   show what would be removed, without changing anything
+    -y, --yes   remove everything without asking
+    --offline   use a cached or bundled list of apps (no network)
+    -h, --help  show this help
+
+Notes:
+    1. With no engine or mcp, uninstall does both: the MCP apps first, then the engine.
+    2. Only the TOOL entry is removed; other servers, settings and comments in each file stay.
+    3. The entry is removed by name, also when it launches a different TOOL build.
+    4. What TOOL did not install, such as a permission you granted, is listed with where to undo it.
+    5. Exit status: 0 done, 1 a removal failed, 3 something still needs you. A second run changes nothing.
+
+Example:
+    TOOL uninstall --dry-run
+    TOOL uninstall mcp -y
+
+See also:
+    TOOL setup, TOOL doctor

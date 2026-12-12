@@ -19,10 +19,10 @@ import (
 const usage = `Set up this MCP server in your apps.
 
 Usage:
-    TOOL mcp add [CLIENT ...] [--offline]
-    TOOL mcp add --all [--offline]
-    TOOL mcp add --list [--offline]
-    TOOL mcp add [CLIENT] --print [--offline]
+    TOOL setup mcp [CLIENT ...] [--offline]
+    TOOL setup mcp --all [--offline]
+    TOOL setup mcp --list [--offline]
+    TOOL setup mcp [CLIENT] --print [--offline]
     -h, --help  show this help
 
 Notes:
@@ -31,7 +31,7 @@ Notes:
     3. --offline uses a cached or bundled list. No network access is needed.
 
 Example:
-    TOOL mcp add codex cursor
+    TOOL setup mcp codex cursor
 `
 
 type target struct {
@@ -133,7 +133,8 @@ func printEntry(w, notice io.Writer, t target, s server) error {
 	return err
 }
 
-// Run handles arguments following "mcp add". Bundle contains the release snapshot.
+// Run handles the MCP part of "setup": [CLIENT ...] [--all | --list | --print] [--offline].
+// Bundle contains the release snapshot.
 func Run(ctx context.Context, name, command string, launch, args []string, bundle []byte, in io.Reader, out, notice io.Writer) error {
 	if !idPattern.MatchString(name) || command == "" {
 		return errors.New("invalid server name or empty launcher")
@@ -196,7 +197,7 @@ func Run(ctx context.Context, name, command string, launch, args []string, bundl
 		}
 	}
 	if guided && len(detected) > 0 {
-		fmt.Fprint(out, "\nChoose numbers, all, or Enter to cancel: ")
+		fmt.Fprint(out, "\nChoose numbers, all, or Enter to skip: ")
 		line, e := reader.ReadString('\n')
 		if e != nil && e != io.EOF {
 			return e

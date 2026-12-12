@@ -1,6 +1,6 @@
 //! Shared setup commands for local stdio MCP servers, the Rust port of the Go and
-//! Python packages in this repository: `mcp add`, `mcp remove`, `doctor` and `setup`,
-//! backed by one catalog of MCP clients.
+//! Python packages in this repository: `doctor`, `setup`, `uninstall` and `update`, backed by one
+//! catalog of MCP clients.
 //!
 //! `register` installs or removes a server's entry in client configs; `setup` runs a
 //! tool's checks plus MCP registration and offers fixes. Both use [`CATALOG`] offline.
@@ -8,6 +8,7 @@
 pub mod guide;
 pub mod register;
 pub mod setup;
+pub mod update;
 
 mod catalog;
 mod config;
@@ -20,6 +21,10 @@ pub const CATALOG: &[u8] = include_bytes!("../../clients.json");
 
 /// Help text of `TOOL setup`, shared with the Go and Python ports.
 pub const SETUP_USAGE: &str = include_str!("../../python/mcpkit/usage/setup.txt");
+/// Help text of `TOOL uninstall`, shared with the Go and Python ports.
+pub const UNINSTALL_USAGE: &str = include_str!("../../python/mcpkit/usage/uninstall.txt");
+/// Help text of `TOOL update`, shared with the Go and Python ports.
+pub const UPDATE_USAGE: &str = include_str!("../../python/mcpkit/usage/update.txt");
 /// Help text of `TOOL doctor`, shared with the Go and Python ports.
 pub const DOCTOR_USAGE: &str = include_str!("../../python/mcpkit/usage/doctor.txt");
 
